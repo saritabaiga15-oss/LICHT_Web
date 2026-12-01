@@ -17,22 +17,36 @@ const TOKEN_KEYS: Record<Role, string> = {
   admin: 'licht_admin_token'
 };
 
-function tokenStore(role: Role): Storage {
-  return role === 'admin' ? sessionStorage : localStorage;
-}
-
 export function getToken(role: Role): string | null {
   try {
-    return tokenStore(role).getItem(TOKEN_KEYS[role]);
+    if (role === 'admin') {
+      return sessionStorage.getItem(TOKEN_KEYS[role]);
+    }
+    return localStorage.getItem(TOKEN_KEYS[role]) || sessionStorage.getItem(TOKEN_KEYS[role]);
   } catch {
     return null;
   }
 }
 
-export function setToken(role: Role, token: string | null) {
+export function setToken(role: Role, token: string | null, persistent = true) {
   try {
-    if (token) tokenStore(role).setItem(TOKEN_KEYS[role], token);
-    else tokenStore(role).removeItem(TOKEN_KEYS[role]);
+    if (role === 'admin') {
+      if (token) sessionStorage.setItem(TOKEN_KEYS[role], token);
+      else sessionStorage.removeItem(TOKEN_KEYS[role]);
+      return;
+    }
+    if (token) {
+      if (persistent) {
+        localStorage.setItem(TOKEN_KEYS[role], token);
+        sessionStorage.removeItem(TOKEN_KEYS[role]);
+      } else {
+        sessionStorage.setItem(TOKEN_KEYS[role], token);
+        localStorage.removeItem(TOKEN_KEYS[role]);
+      }
+    } else {
+      localStorage.removeItem(TOKEN_KEYS[role]);
+      sessionStorage.removeItem(TOKEN_KEYS[role]);
+    }
   } catch {
     // storage unavailable (private mode); session simply won't persist
   }
@@ -367,26 +381,28 @@ export async function downloadAdminEnquiryCv(enquiryId: string | number, fileNam
 export interface OtpResponse {
   success: boolean;
   message: string;
-  mockOtp?: string;
+}
+
+export async function candidateLogoutApi() {
+  return request('candidate', '/auth/candidate/logout', { method: 'POST' });
+}
+
+export async function employerLogoutApi() {
+  return request('employer', '/employer/logout', { method: 'POST' });
+}
+
+export async function adminLogoutApi() {
+  return request('admin', '/auth/admin/logout', { method: 'POST' });
 }
 
 export async function sendOtpEmail(
   email: string,
   purpose: 'signup' | 'forgot-password' = 'forgot-password'
 ): Promise<OtpResponse> {
-  try {
-    return await request(null, '/auth/otp/send', {
-      method: 'POST',
-      body: json({ email, purpose, sender: 'info@lichtrecruitmentservices.com' })
-    });
-  } catch (err) {
-    console.warn('Backend /auth/otp/send endpoint unavailable; using local simulation mode for info@lichtrecruitmentservices.com', err);
-    return {
-      success: true,
-      message: `A 6-digit verification code has been dispatched from info@lichtrecruitmentservices.com to ${email}.`,
-      mockOtp: '849201'
-    };
-  }
+  return await request(null, '/auth/otp/send', {
+    method: 'POST',
+    body: json({ email, purpose })
+  });
 }
 
 export async function verifyOtpCode(
@@ -394,18 +410,10 @@ export async function verifyOtpCode(
   otp: string,
   purpose: 'signup' | 'forgot-password' = 'forgot-password'
 ): Promise<{ success: boolean; message: string }> {
-  try {
-    return await request(null, '/auth/otp/verify', {
-      method: 'POST',
-      body: json({ email, otp, purpose })
-    });
-  } catch (err) {
-    console.warn('Backend /auth/otp/verify endpoint unavailable; using local simulation mode', err);
-    if (otp && otp.trim().length === 6) {
-      return { success: true, message: 'OTP verified successfully.' };
-    }
-    throw new ApiError('Invalid or expired OTP verification code.', 400);
-  }
+  return await request(null, '/auth/otp/verify', {
+    method: 'POST',
+    body: json({ email, otp, purpose })
+  });
 }
 
 export async function resetPasswordWithOtp(
@@ -413,19 +421,8 @@ export async function resetPasswordWithOtp(
   otp: string,
   newPassword: string
 ): Promise<{ success: boolean; message: string }> {
-  try {
-    return await request(null, '/auth/password/reset', {
-      method: 'POST',
-      body: json({ email, otp, newPassword })
-    });
-  } catch (err) {
-    console.warn('Backend /auth/password/reset unavailable; using local simulation mode', err);
-    if (otp && otp.trim().length === 6 && newPassword.length >= 8) {
-      return {
-        success: true,
-        message: 'Your password has been successfully reset. You may now sign in.'
-      };
-    }
-    throw new ApiError('Failed to reset password. Please check your credentials.', 400);
-  }
+  return await request(null, '/auth/password/reset', {
+    method: 'POST',
+    body: json({ email, otp, newPassword })
+  });
 }

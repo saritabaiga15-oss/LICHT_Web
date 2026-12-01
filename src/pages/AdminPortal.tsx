@@ -38,6 +38,7 @@ import {
   getToken,
   setToken,
   adminLogin,
+  adminLogoutApi,
   fetchAdminCandidates,
   fetchAdminEmployers,
   fetchAdminEmployerDocuments,
@@ -49,14 +50,16 @@ import {
   approveAdminEmployer,
   rejectAdminEmployer,
   deleteAdminEmployer,
-  downloadAdminCandidateCv
+  downloadAdminCandidateCv,
+  fetchAdminEnquiries,
+  downloadAdminEnquiryCv
 } from '../services/api';
 import './AdminPortal.css';
 
 // Admin portal types
 
 type AdminPortalRole = 'employers' | 'jobseekers';
-type EmployerView = 'pending' | 'verified' | 'rejected' | 'jobs' | 'all';
+type EmployerView = 'pending' | 'verified' | 'rejected' | 'jobs' | 'enquiries' | 'all';
 type JobSeekerView = 'candidates' | 'applications' | 'compliance';
 
 interface AdminCandidate {
@@ -183,9 +186,12 @@ export const AdminPortal: React.FC = () => {
   const [candidates, setCandidates] = useState<AdminCandidate[]>([]);
   const [applications, setApplications] = useState<AdminApplication[]>([]);
   const [jobListings, setJobListings] = useState<EmployerJobListing[]>([]);
+  const [enquiries, setEnquiries] = useState<any[]>([]);
+  const [enquiryTypeFilter, setEnquiryTypeFilter] = useState<string>('ALL');
   const [loadError, setLoadError] = useState<string | null>(null);
 
   const handleAdminLogout = () => {
+    adminLogoutApi().catch(() => {});
     setToken('admin', null);
     setIsAdminLoggedIn(false);
   };
@@ -202,12 +208,14 @@ export const AdminPortal: React.FC = () => {
   const loadAdminData = async () => {
     setLoadError(null);
     try {
-      const [emps, cands, apps, jobs] = await Promise.all([
+      const [emps, cands, apps, jobs, enqs] = await Promise.all([
         fetchAdminEmployers(),
         fetchAdminCandidates(),
         fetchAdminApplications(),
-        fetchAdminJobs()
+        fetchAdminJobs(),
+        fetchAdminEnquiries().catch(() => [])
       ]);
+      setEnquiries(Array.isArray(enqs) ? enqs : []);
       const empList: any[] = Array.isArray(emps) ? emps : [];
       const docs = await Promise.all(empList.map(e => fetchAdminEmployerDocuments(e.id).catch(() => [])));
       setAllEmployers(empList.map((e, i) =>
@@ -252,7 +260,6 @@ export const AdminPortal: React.FC = () => {
   const [candidateSectorFilter, setCandidateSectorFilter] = useState<string>('All');
   const [candidateComplianceFilter, setCandidateComplianceFilter] = useState<string>('All');
   const [expandedCandidateId, setExpandedCandidateId] = useState<string | null>(null);
-  const [selectedCandidateForModal, setSelectedCandidateForModal] = useState<AdminCandidate | null>(null);
 
   // Application search & filter
   const [appSearch, setAppSearch] = useState('');
@@ -262,10 +269,17 @@ export const AdminPortal: React.FC = () => {
   const handleAdminLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoginError('');
+
+    const cleanEmail = adminEmail.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail) || !adminPassword) {
+      setLoginError('Please enter a valid administrator email and password.');
+      return;
+    }
+
     setIsLoggingIn(true);
 
     try {
-      const data = await adminLogin({ email: adminEmail.trim(), password: adminPassword });
+      const data = await adminLogin({ email: cleanEmail, password: adminPassword });
       setToken('admin', data.token);
       setAdminPassword('');
       setIsAdminLoggedIn(true);
@@ -329,7 +343,6 @@ export const AdminPortal: React.FC = () => {
       const saved = await updateCandidateCompliance(cand.id, { [field]: next });
       const mapped = mapAdminCandidate(saved);
       setCandidates(prev => prev.map(c => (c.id === cand.id ? mapped : c)));
-      setSelectedCandidateForModal(prev => (prev && prev.id === cand.id ? mapped : prev));
     } catch (err) {
       handleApiError(err, 'Could not update compliance status.');
     }
@@ -402,6 +415,10 @@ export const AdminPortal: React.FC = () => {
 
     if (candidateComplianceFilter === 'Verified DBS' && !cand.dbsVerified) return false;
     if (candidateComplianceFilter === 'Verified Right to Work' && !cand.rightToWorkVerified) return false;
+
+    if (jobSeekerView === 'compliance' && cand.dbsVerified && cand.rightToWorkVerified) {
+      return false;
+    }
 
     return true;
   });
@@ -598,6 +615,14 @@ export const AdminPortal: React.FC = () => {
                 <span className="admin-nav-badge">{jobListings.length}</span>
               </button>
               <button
+                className={`admin-nav-item ${employerView === 'enquiries' ? 'active' : ''}`}
+                onClick={() => setEmployerView('enquiries')}
+              >
+                <Mail size={16} />
+                <span>Enquiries &amp; CV Drops</span>
+                <span className="admin-nav-badge">{enquiries.length}</span>
+              </button>
+              <button
                 className={`admin-nav-item ${employerView === 'rejected' ? 'active' : ''}`}
                 onClick={() => setEmployerView('rejected')}
               >
@@ -683,6 +708,7 @@ export const AdminPortal: React.FC = () => {
                   {employerView === 'pending' && 'Employer Compliance Verification Desk'}
                   {employerView === 'verified' && 'Verified Healthcare Facilities & Employers'}
                   {employerView === 'jobs' && 'Active Job Requisitions & Vacancies'}
+                  {employerView === 'enquiries' && 'Public Enquiries, Staffing Requests & CV Drops'}
                   {employerView === 'rejected' && 'Declined / Query Applications'}
                   {employerView === 'all' && 'Comprehensive Employer Directory'}
                 </>
@@ -871,7 +897,107 @@ export const AdminPortal: React.FC = () => {
             ══════════════════════════════════════════ */}
         {activeRole === 'employers' && (
           <div className="admin-view-container">
-            {employerView === 'jobs' ? (
+            {employerView === 'enquiries' ? (
+              <div className="admin-applications-wrapper">
+                <div className="admin-filter-bar">
+                  <div className="admin-search-wrap">
+                    <Search size={16} className="admin-search-icon" />
+                    <input
+                      type="text"
+                      className="admin-search-input"
+                      placeholder="Search enquiries by name, email, organisation, reference…"
+                      value={employerSearch}
+                      onChange={e => setEmployerSearch(e.target.value)}
+                    />
+                  </div>
+                  <div className="admin-filter-group">
+                    <label className="admin-filter-label"><Filter size={14} /> Type:</label>
+                    <select
+                      className="admin-select"
+                      value={enquiryTypeFilter}
+                      onChange={e => setEnquiryTypeFilter(e.target.value)}
+                    >
+                      <option value="ALL">All Types ({enquiries.length})</option>
+                      <option value="CONTACT">Contact Form</option>
+                      <option value="EMPLOYER_STAFFING">Employer Staffing Request</option>
+                      <option value="CV_DROP">Candidate CV Drop</option>
+                    </select>
+                  </div>
+                </div>
+
+                {enquiries.filter(enq => {
+                  if (enquiryTypeFilter !== 'ALL' && enq.type !== enquiryTypeFilter) return false;
+                  const q = employerSearch.trim().toLowerCase();
+                  if (!q) return true;
+                  return [enq.fullName, enq.email, enq.organisationName, enq.referenceCode, enq.jobTitle, enq.targetRole]
+                    .filter(Boolean)
+                    .some(v => String(v).toLowerCase().includes(q));
+                }).length === 0 ? (
+                  <div className="admin-empty-state">
+                    <Mail size={44} className="admin-empty-icon" />
+                    <h3>No enquiries match your filter</h3>
+                  </div>
+                ) : (
+                  <div className="admin-table-container">
+                    <table className="admin-table">
+                      <thead>
+                        <tr>
+                          <th>Reference &amp; Type</th>
+                          <th>Sender / Contact</th>
+                          <th>Details / Organisation</th>
+                          <th>Received</th>
+                          <th>Attachment</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {enquiries
+                          .filter(enq => {
+                            if (enquiryTypeFilter !== 'ALL' && enq.type !== enquiryTypeFilter) return false;
+                            const q = employerSearch.trim().toLowerCase();
+                            if (!q) return true;
+                            return [enq.fullName, enq.email, enq.organisationName, enq.referenceCode, enq.jobTitle, enq.targetRole]
+                              .filter(Boolean)
+                              .some(v => String(v).toLowerCase().includes(q));
+                          })
+                          .map((enq: any) => (
+                            <tr key={enq.id}>
+                              <td>
+                                <strong>{enq.referenceCode}</strong>
+                                <span className="cand-sub-text">{enq.type}</span>
+                              </td>
+                              <td>
+                                <strong>{enq.fullName || '—'}</strong>
+                                <span className="cand-email">{enq.email || '—'}</span>
+                                {enq.telephone && <span className="cand-sub-text">{enq.telephone}</span>}
+                              </td>
+                              <td>
+                                <strong>{enq.organisationName || enq.targetRole || enq.subject || 'Enquiry'}</strong>
+                                <div className="admin-notes-cell" title={enq.message || ''}>
+                                  {enq.jobTitle || enq.message || '—'}
+                                </div>
+                              </td>
+                              <td>{fmtDate(str(enq.createdAt))}</td>
+                              <td>
+                                {enq.cvFileName ? (
+                                  <button
+                                    type="button"
+                                    className="admin-btn-action-small"
+                                    onClick={() => downloadAdminEnquiryCv(enq.id, enq.cvFileName).catch(err => handleApiError(err, 'Could not download enquiry CV.'))}
+                                  >
+                                    <Download size={13} /> {enq.cvFileName}
+                                  </button>
+                                ) : (
+                                  <span className="cand-sub-text">—</span>
+                                )}
+                              </td>
+                            </tr>
+                          ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            ) : employerView === 'jobs' ? (
               /* Job Requisitions View */
               <div className="admin-jobs-wrapper">
                 <div className="admin-filter-bar">
@@ -1042,7 +1168,9 @@ export const AdminPortal: React.FC = () => {
                                     {emp.uploadedDocuments.map(doc => (
                                       <div key={doc.id} className="admin-doc-row">
                                         <div className="admin-doc-left">
-                                          <div className="admin-doc-badge">PDF</div>
+                                          <div className="admin-doc-badge">
+                                            {(doc.name?.split('.').pop() || 'DOC').toUpperCase().slice(0, 4)}
+                                          </div>
                                           <div>
                                             <strong className="admin-doc-title">{doc.name}</strong>
                                             <span className="admin-doc-meta">{doc.type} · {doc.size} · Uploaded: {doc.date}</span>
@@ -1345,7 +1473,7 @@ export const AdminPortal: React.FC = () => {
                               </div>
                               <p className="cand-headline">{cand.headline}</p>
                               <div className="cand-sub-meta">
-                                <span><MapPin size={13} /> {cand.location} ({cand.postcode})</span>
+                                <span><MapPin size={13} /> {cand.location || 'Location not set'}{cand.postcode ? ` (${cand.postcode})` : ''}</span>
                                 <span>•</span>
                                 <span><Mail size={13} /> {cand.email}</span>
                                 <span>•</span>

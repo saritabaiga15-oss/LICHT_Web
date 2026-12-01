@@ -2043,3 +2043,32 @@
     margin-left: 0;
   }
 }
+
+.emp-form-field--full {
+  grid-column: span 2;
+}
+
+.emp-qconsent {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 0.8rem;
+  color: #4a5d66;
+  margin: 12px 0 14px;
+  cursor: pointer;
+}
+
+.emp-qconsent input {
+  margin-top: 2px;
+}
+
+.emp-qconsent a {
+  color: #204836;
+  text-decoration: underline;
+}
+
+@media (max-width: 768px) {
+  .emp-form-field--full {
+    grid-column: auto;
+  }
+}

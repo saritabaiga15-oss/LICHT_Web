@@ -65,7 +65,7 @@ export const CandidateCVForm: React.FC = () => {
       'application/msword',
       'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
     ];
-    const maxSize = 5 * 1024 * 1024; // 5MB
+    const maxSize = 10 * 1024 * 1024; // 10MB
 
     if (!validTypes.includes(file.type) && !/\.(pdf|doc|docx)$/i.test(file.name)) {
       setFileError('Invalid file format. Please upload your CV as a PDF, DOC, or DOCX document.');
@@ -73,7 +73,7 @@ export const CandidateCVForm: React.FC = () => {
     }
 
     if (file.size > maxSize) {
-      setFileError('File exceeds 5MB limit. Please provide an optimised document.');
+      setFileError('File exceeds 10MB limit. Please provide an optimised document.');
       return false;
     }
 
@@ -128,6 +128,8 @@ export const CandidateCVForm: React.FC = () => {
     }
     if (!formData.telephone.trim()) {
       newErrors.telephone = 'Contact telephone is required';
+    } else if (formData.telephone.replace(/\D/g, '').length < 7) {
+      newErrors.telephone = 'Please enter a valid telephone number';
     }
     if (!formData.targetRole.trim()) {
       newErrors.targetRole = 'Please indicate your target role or area of interest';
@@ -376,7 +378,7 @@ export const CandidateCVForm: React.FC = () => {
               Drag and drop your CV file here, or <span className="upload-browse">browse from your device</span>
             </p>
             <p className="upload-sub-text">
-              Accepted formats: PDF, DOC, DOCX (Maximum file size: 5MB)
+              Accepted formats: PDF, DOC, DOCX (Maximum file size: 10MB)
             </p>
             <input
               type="file"

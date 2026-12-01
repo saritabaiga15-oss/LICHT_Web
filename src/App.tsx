@@ -10,7 +10,6 @@ import { Services } from './pages/Services';
 import { CareRecruitment } from './pages/CareRecruitment';
 import { HealthcareRecruitment } from './pages/HealthcareRecruitment';
 import { CorporateRecruitment } from './pages/CorporateRecruitment';
-import { Employers } from './pages/Employers';
 import { Candidates } from './pages/Candidates';
 import { Opportunities } from './pages/Opportunities';
 import { OpportunityDetail } from './pages/OpportunityDetail';

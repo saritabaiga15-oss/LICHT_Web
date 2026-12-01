@@ -9,7 +9,8 @@ import {
   Check,
   CheckCircle2,
   FileText,
-  Sparkles
+  Sparkles,
+  Bookmark
 } from 'lucide-react';
 import { Vacancy, mapJobToVacancy } from '../data/mockData';
 import { useAuth } from '../context/AuthContext';
@@ -18,7 +19,7 @@ import './OpportunityDetail.css';
 
 export const OpportunityDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
-  const { user, isAuthenticated, applyToJob, hasAppliedToJob } = useAuth();
+  const { user, isAuthenticated, applyToJob, hasAppliedToJob, saveJob, unsaveJob, isJobSaved } = useAuth();
   const location = useLocation();
   const [justApplied, setJustApplied] = useState(false);
   const [job, setJob] = useState<Vacancy | null>(null);
@@ -241,6 +242,21 @@ export const OpportunityDetail: React.FC = () => {
                     </p>
                   </>
                 )}
+                {isAuthenticated && (() => {
+                  const targetJobId = job.dbId || job.id;
+                  const saved = isJobSaved(targetJobId) || isJobSaved(job.id);
+                  return (
+                    <button
+                      type="button"
+                      onClick={() => (saved ? unsaveJob(targetJobId) : saveJob(targetJobId))}
+                      className="btn-pill-outline glance-apply-btn"
+                      style={{ width: '100%', justifyContent: 'center', marginTop: '10px', gap: '6px' }}
+                    >
+                      <Bookmark size={15} fill={saved ? 'currentColor' : 'none'} />
+                      {saved ? 'Saved to Profile' : 'Save Role'}
+                    </button>
+                  );
+                })()}
               </div>
             </div>
 
@@ -261,6 +277,11 @@ export const OpportunityDetail: React.FC = () => {
         <div className="sticky-apply-info">
           <strong className="sticky-apply-title">{job.title}</strong>
           <span className="sticky-apply-pay">{job.pay}</span>
+          {applyError && (
+            <span role="alert" style={{ display: 'block', fontSize: '0.75rem', color: '#b42318', marginTop: '2px' }}>
+              {applyError}
+            </span>
+          )}
         </div>
         <div className="sticky-apply-action">
           {alreadyApplied ? (

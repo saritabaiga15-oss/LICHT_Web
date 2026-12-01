@@ -1453,6 +1453,24 @@
   }
 }
 
+.profile-toast--error {
+  background-color: #7a271a;
+  border-color: #fda29b;
+}
+
+.profile-route-warning {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  background: #fef3f2;
+  color: #b42318;
+  border: 1px solid #fecdca;
+  border-radius: 12px;
+  font-size: 0.9rem;
+  margin-bottom: 18px;
+}
+
 .cv-card-main-meta {
   min-width: 0;
 }

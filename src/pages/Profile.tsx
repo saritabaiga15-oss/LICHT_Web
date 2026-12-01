@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import React, { useState, useEffect, useRef } from 'react';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { 
   User, 
   Mail, 
@@ -42,15 +42,29 @@ export const Profile: React.FC = () => {
     deleteExperience,
     addEducation,
     deleteEducation,
-    updateProfile 
+    updateProfile,
+    unsaveJob
   } = useAuth();
   
   const navigate = useNavigate();
+  const location = useLocation();
+  const routeWarning = (location.state as { warning?: string } | null)?.warning;
 
   const [activeTab, setActiveTab] = useState<'applications' | 'cv' | 'experience' | 'saved'>('applications');
   const [showAddExpModal, setShowAddExpModal] = useState(false);
   const [showAddEduModal, setShowAddEduModal] = useState(false);
-  const [successToast, setSuccessToast] = useState<string | null>(null);
+  const [showEditProfileModal, setShowEditProfileModal] = useState(false);
+  const [toast, setToast] = useState<{ msg: string; type: 'success' | 'error' } | null>(null);
+  const [modalError, setModalError] = useState<string | null>(null);
+  const [isSavingModal, setIsSavingModal] = useState(false);
+  const toastTimerRef = useRef<number | null>(null);
+
+  // Edit profile form state
+  const [editFullName, setEditFullName] = useState('');
+  const [editPhone, setEditPhone] = useState('');
+  const [editLocation, setEditLocation] = useState('');
+  const [editHeadline, setEditHeadline] = useState('');
+  const [editAvailability, setEditAvailability] = useState('');
 
   // New education form state
   const [newEduQual, setNewEduQual] = useState('NVQ / Diploma (Level 2 or 3 in Health & Social Care)');
@@ -69,9 +83,18 @@ export const Profile: React.FC = () => {
   const [liveJobs, setLiveJobs] = useState<Vacancy[]>([]);
 
   useEffect(() => {
+    if (!user) return;
     fetchJobs()
       .then((data) => setLiveJobs(Array.isArray(data) ? data.map(mapJobToVacancy) : []))
       .catch(() => setLiveJobs([]));
+  }, [Boolean(user)]);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+    };
   }, []);
 
   if (isLoading) {
@@ -100,9 +123,12 @@ export const Profile: React.FC = () => {
     );
   }
 
-  const triggerToast = (msg: string) => {
-    setSuccessToast(msg);
-    setTimeout(() => setSuccessToast(null), 4000);
+  const triggerToast = (msg: string, type: 'success' | 'error' = 'success') => {
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    setToast({ msg, type });
+    toastTimerRef.current = window.setTimeout(() => setToast(null), 4000);
   };
 
   const handleLogout = () => {
@@ -114,24 +140,76 @@ export const Profile: React.FC = () => {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
+    if (!/\.(pdf|doc|docx)$/i.test(file.name)) {
+      triggerToast('CV must be a PDF, DOC, or DOCX file.', 'error');
+      return;
+    }
     if (file.size > 10 * 1024 * 1024) {
-      triggerToast('CV must be 10MB or smaller.');
+      triggerToast('CV must be 10MB or smaller.', 'error');
       return;
     }
     const res = await uploadCV(file);
-    triggerToast(res.success ? `Saved CV updated: ${file.name}` : (res.message || 'CV upload failed.'));
+    triggerToast(
+      res.success ? `Saved CV updated: ${file.name}` : (res.message || 'CV upload failed.'),
+      res.success ? 'success' : 'error'
+    );
   };
 
   const handleDownloadCV = async () => {
     if (!user.savedCV) return;
     const res = await downloadCV();
-    if (!res.success) triggerToast(res.message || 'Could not download your CV.');
+    if (!res.success) triggerToast(res.message || 'Could not download your CV.', 'error');
+  };
+
+  const openEditProfileModal = () => {
+    setEditFullName(user.fullName || '');
+    setEditPhone(user.phone || '');
+    setEditLocation(user.location || '');
+    setEditHeadline(user.headline || '');
+    setEditAvailability(user.availability || '');
+    setModalError(null);
+    setShowEditProfileModal(true);
+  };
+
+  const handleSaveProfileDetails = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (isSavingModal) return;
+    setModalError(null);
+    if (!editFullName.trim()) {
+      setModalError('Full name cannot be blank.');
+      return;
+    }
+    if (editPhone.trim() && editPhone.replace(/\D/g, '').length < 7) {
+      setModalError('Please enter a valid telephone number.');
+      return;
+    }
+    setIsSavingModal(true);
+    const res = await updateProfile({
+      fullName: editFullName.trim(),
+      phone: editPhone.trim(),
+      location: editLocation.trim(),
+      headline: editHeadline.trim(),
+      availability: editAvailability.trim()
+    });
+    setIsSavingModal(false);
+    if (!res.success) {
+      setModalError(res.message || 'Could not save your profile updates.');
+      return;
+    }
+    setShowEditProfileModal(false);
+    triggerToast('Candidate profile updated.');
   };
 
   const handleSaveNewExperience = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newTitle.trim() || !newCompany.trim()) return;
+    if (isSavingModal) return;
+    setModalError(null);
+    if (!newTitle.trim() || !newCompany.trim()) {
+      setModalError('Please provide both job title and employer name.');
+      return;
+    }
 
+    setIsSavingModal(true);
     const res = await addExperience({
       jobTitle: newTitle.trim(),
       company: newCompany.trim(),
@@ -141,8 +219,9 @@ export const Profile: React.FC = () => {
       current: newCurrent,
       responsibilities: newResp.trim()
     });
+    setIsSavingModal(false);
     if (!res.success) {
-      triggerToast(res.message || 'Could not add experience.');
+      setModalError(res.message || 'Could not add experience.');
       return;
     }
 
@@ -159,16 +238,23 @@ export const Profile: React.FC = () => {
 
   const handleSaveNewEducation = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newEduQual.trim()) return;
+    if (isSavingModal) return;
+    setModalError(null);
+    if (!newEduQual.trim()) {
+      setModalError('Please select or enter a qualification.');
+      return;
+    }
 
+    setIsSavingModal(true);
     const res = await addEducation({
       qualification: newEduQual.trim(),
       fieldOfStudy: newEduField.trim(),
       institution: newEduInst.trim(),
       graduationYear: newEduYear.trim()
     });
+    setIsSavingModal(false);
     if (!res.success) {
-      triggerToast(res.message || 'Could not add qualification.');
+      setModalError(res.message || 'Could not add qualification.');
       return;
     }
 
@@ -193,10 +279,17 @@ export const Profile: React.FC = () => {
     <div className="profile-page">
       <div className="container profile-container">
         {/* Toast Alert */}
-        {successToast && (
-          <div className="profile-toast" role="status">
-            <CheckCircle2 size={18} />
-            <span>{successToast}</span>
+        {toast && (
+          <div className={`profile-toast ${toast.type === 'error' ? 'profile-toast--error' : ''}`} role={toast.type === 'error' ? 'alert' : 'status'}>
+            {toast.type === 'error' ? <AlertCircle size={18} /> : <CheckCircle2 size={18} />}
+            <span>{toast.msg}</span>
+          </div>
+        )}
+
+        {routeWarning && (
+          <div className="profile-route-warning" role="alert">
+            <AlertCircle size={18} />
+            <span>{routeWarning}</span>
           </div>
         )}
 
@@ -255,6 +348,13 @@ export const Profile: React.FC = () => {
             </div>
 
             <div className="profile-header-actions">
+              <button
+                type="button"
+                onClick={openEditProfileModal}
+                className="btn-pill-outline profile-employer-chip-btn"
+              >
+                <Edit3 size={14} /> Edit Profile
+              </button>
               <Link to="/employer" className="btn-pill-outline profile-employer-chip-btn" title="Employer hiring & talent sourcing">
                 <Building2 size={14} /> Look for an employee
               </Link>
@@ -772,6 +872,19 @@ export const Profile: React.FC = () => {
                         <Link to={`/opportunities/${job.id}`} className="btn-pill-green saved-apply-btn">
                           View & Apply ↗
                         </Link>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const res = await unsaveJob(job.dbId || job.id);
+                            triggerToast(
+                              res.success ? 'Removed from saved roles.' : (res.message || 'Could not remove saved role.'),
+                              res.success ? 'success' : 'error'
+                            );
+                          }}
+                          className="btn-pill-outline"
+                        >
+                          Remove
+                        </button>
                       </div>
                     </div>
                   ))}
@@ -796,6 +909,13 @@ export const Profile: React.FC = () => {
                 ✕
               </button>
             </div>
+
+            {modalError && (
+              <div className="profile-route-warning" role="alert" style={{ marginBottom: '12px' }}>
+                <AlertCircle size={16} />
+                <span>{modalError}</span>
+              </div>
+            )}
 
             <form onSubmit={handleSaveNewExperience} className="modal-form">
               <div className="form-field">
@@ -885,13 +1005,14 @@ export const Profile: React.FC = () => {
               <div className="modal-actions">
                 <button
                   type="button"
-                  onClick={() => setShowAddExpModal(false)}
+                  onClick={() => { setShowAddExpModal(false); setModalError(null); }}
                   className="btn-pill-outline"
+                  disabled={isSavingModal}
                 >
                   Cancel
                 </button>
-                <button type="submit" className="btn-pill-green">
-                  Save to Profile
+                <button type="submit" className="btn-pill-green" disabled={isSavingModal}>
+                  {isSavingModal ? 'Saving…' : 'Save to Profile'}
                 </button>
               </div>
             </form>
@@ -918,6 +1039,13 @@ export const Profile: React.FC = () => {
                 ✕
               </button>
             </div>
+
+            {modalError && (
+              <div className="profile-route-warning" role="alert" style={{ marginBottom: '12px' }}>
+                <AlertCircle size={16} />
+                <span>{modalError}</span>
+              </div>
+            )}
 
             <form onSubmit={handleSaveNewEducation} className="modal-form">
               <div className="form-field">
@@ -977,13 +1105,113 @@ export const Profile: React.FC = () => {
               <div className="modal-actions">
                 <button
                   type="button"
-                  onClick={() => setShowAddEduModal(false)}
+                  onClick={() => { setShowAddEduModal(false); setModalError(null); }}
                   className="btn-pill-outline"
+                  disabled={isSavingModal}
                 >
                   Cancel
                 </button>
-                <button type="submit" className="btn-pill-green">
-                  Save Qualification
+                <button type="submit" className="btn-pill-green" disabled={isSavingModal}>
+                  {isSavingModal ? 'Saving…' : 'Save Qualification'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ================= MODAL: EDIT PROFILE DETAILS ================= */}
+      {showEditProfileModal && (
+        <div className="profile-modal-overlay" onClick={() => setShowEditProfileModal(false)}>
+          <div className="profile-modal-card" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-head">
+              <div>
+                <span className="figma-eyebrow" style={{ fontSize: '0.72rem' }}>Account Details</span>
+                <h3 className="modal-title" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <Edit3 size={18} className="text-gold" /> Edit Profile Details
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowEditProfileModal(false)}
+                className="modal-close-btn"
+              >
+                ✕
+              </button>
+            </div>
+
+            {modalError && (
+              <div className="profile-route-warning" role="alert" style={{ marginBottom: '12px' }}>
+                <AlertCircle size={16} />
+                <span>{modalError}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleSaveProfileDetails} className="modal-form">
+              <div className="form-field">
+                <label className="field-label">Full Name *</label>
+                <input
+                  type="text"
+                  value={editFullName}
+                  onChange={(e) => setEditFullName(e.target.value)}
+                  className="auth-input"
+                  style={{ paddingLeft: '14px' }}
+                  required
+                />
+              </div>
+              <div className="form-field">
+                <label className="field-label">Professional Headline</label>
+                <input
+                  type="text"
+                  value={editHeadline}
+                  onChange={(e) => setEditHeadline(e.target.value)}
+                  placeholder="e.g. Senior Care Assistant • Dementia & NVQ Level 3"
+                  className="auth-input"
+                  style={{ paddingLeft: '14px' }}
+                />
+              </div>
+              <div className="form-field">
+                <label className="field-label">Telephone Number</label>
+                <input
+                  type="tel"
+                  value={editPhone}
+                  onChange={(e) => setEditPhone(e.target.value)}
+                  className="auth-input"
+                  style={{ paddingLeft: '14px' }}
+                />
+              </div>
+              <div className="form-field">
+                <label className="field-label">Location</label>
+                <input
+                  type="text"
+                  value={editLocation}
+                  onChange={(e) => setEditLocation(e.target.value)}
+                  className="auth-input"
+                  style={{ paddingLeft: '14px' }}
+                />
+              </div>
+              <div className="form-field">
+                <label className="field-label">Availability</label>
+                <input
+                  type="text"
+                  value={editAvailability}
+                  onChange={(e) => setEditAvailability(e.target.value)}
+                  placeholder="e.g. Immediate / Full-time"
+                  className="auth-input"
+                  style={{ paddingLeft: '14px' }}
+                />
+              </div>
+              <div className="modal-actions">
+                <button
+                  type="button"
+                  onClick={() => setShowEditProfileModal(false)}
+                  className="btn-pill-outline"
+                  disabled={isSavingModal}
+                >
+                  Cancel
+                </button>
+                <button type="submit" className="btn-pill-green" disabled={isSavingModal}>
+                  {isSavingModal ? 'Saving…' : 'Save Changes'}
                 </button>
               </div>
             </form>

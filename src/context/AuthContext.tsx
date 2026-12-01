@@ -6,6 +6,7 @@ import {
   setToken,
   candidateRegister,
   candidateLogin,
+  candidateLogoutApi,
   fetchCandidateProfile,
   fetchCandidateApplications,
   applyToJob as apiApplyToJob,
@@ -104,6 +105,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [isLoading, setIsLoading] = useState<boolean>(() => Boolean(getToken('candidate')));
 
   const logout = useCallback(() => {
+    if (getToken('candidate')) {
+      candidateLogoutApi().catch(() => {});
+    }
     setToken('candidate', null);
     setUser(null);
   }, []);
@@ -128,7 +132,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   useEffect(() => {
     if (!getToken('candidate')) return;
     loadSession()
-      .catch(() => logout())
+      .catch((err) => {
+        if (err instanceof ApiError && err.status === 401) logout();
+      })
       .finally(() => setIsLoading(false));
   }, [loadSession, logout]);
 
@@ -141,10 +147,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, [loadSession, logout]);
 
-  const login = async (email: string, password: string): Promise<ActionResult> => {
+  const login = async (email: string, password: string, rememberMe = true): Promise<ActionResult> => {
     try {
       const data = await candidateLogin({ email, password });
-      setToken('candidate', data.token);
+      setToken('candidate', data.token, rememberMe);
       const apps = await fetchCandidateApplications().catch(() => []);
       setUser(mapCandidate(data.user, arr<any>(apps).map(mapApplication)));
       return { success: true };

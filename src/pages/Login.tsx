@@ -32,8 +32,9 @@ export const Login: React.FC = () => {
     e.preventDefault();
     setError(null);
 
-    if (!email.trim()) {
-      setError('Please provide your registered email address.');
+    const cleanEmail = email.trim().toLowerCase();
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setError('Please provide a valid registered email address.');
       return;
     }
     if (!password) {
@@ -43,7 +44,7 @@ export const Login: React.FC = () => {
 
     setIsLoading(true);
     try {
-      const res = await login(email, password);
+      const res = await login(cleanEmail, password, rememberMe);
       if (res.success) {
         navigate(from, { replace: true });
       } else {

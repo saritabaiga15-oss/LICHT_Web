@@ -284,7 +284,6 @@ export const Home: React.FC = () => {
 
                 <div className="approach-step">
                   <div className="approach-step__number">02</div>
-                  <div className="approach-step__number--accent">02</div>
                   <div className="approach-step__body">
                     <h4 className="approach-step__title">Match thoughtfully</h4>
                     <p className="approach-step__desc">

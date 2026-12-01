@@ -1,7 +1,6 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { 
-  Search, 
   MapPin, 
   Briefcase, 
   Clock, 
@@ -9,13 +8,18 @@ import {
   Info,
   ChevronLeft,
   ChevronRight,
-  ChevronDown
+  ChevronDown,
+  Bookmark
 } from 'lucide-react';
 import { Vacancy, mapJobToVacancy } from '../data/mockData';
+import { useAuth } from '../context/AuthContext';
 import { fetchJobs } from '../services/api';
 import './Opportunities.css';
 
+const PAGE_SIZE = 10;
+
 export const Opportunities: React.FC = () => {
+  const { isAuthenticated, isJobSaved, saveJob, unsaveJob } = useAuth();
   const [vacancies, setVacancies] = useState<Vacancy[]>([]);
   const [loadState, setLoadState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [keyword, setKeyword] = useState('');
@@ -23,8 +27,10 @@ export const Opportunities: React.FC = () => {
   const [selectedSectors, setSelectedSectors] = useState<string[]>([]);
   const [selectedTypes, setSelectedTypes] = useState<string[]>([]);
   const [sortBy, setSortBy] = useState('relevant');
+  const [currentPage, setCurrentPage] = useState(1);
   // On phones the filter panel starts collapsed so results are visible straight away
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const resultsRef = useRef<HTMLElement | null>(null);
 
   const handleSectorChange = (sector: string) => {
     setSelectedSectors((prev) =>
@@ -73,9 +79,9 @@ export const Opportunities: React.FC = () => {
         if (!v.location.toLowerCase().includes(locQuery)) return false;
       }
 
-      // Sector filter
+      // Sector filter (case-insensitive)
       if (selectedSectors.length > 0) {
-        if (!selectedSectors.includes(v.sector)) return false;
+        if (!selectedSectors.some((s) => s.toLowerCase() === v.sector.toLowerCase())) return false;
       }
 
       // Type filter
@@ -91,6 +97,17 @@ export const Opportunities: React.FC = () => {
     }
     return list;
   }, [vacancies, keyword, locationSearch, selectedSectors, selectedTypes, sortBy]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [keyword, locationSearch, selectedSectors, selectedTypes, sortBy]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredVacancies.length / PAGE_SIZE));
+  const safePage = Math.min(currentPage, totalPages);
+  const paginatedVacancies = useMemo(() => {
+    const start = (safePage - 1) * PAGE_SIZE;
+    return filteredVacancies.slice(start, start + PAGE_SIZE);
+  }, [filteredVacancies, safePage]);
 
   return (
     <div className="opportunities-page">
@@ -114,7 +131,13 @@ export const Opportunities: React.FC = () => {
           </p>
 
           {/* Search Bar */}
-          <div className="opp-search-bar">
+          <form
+            className="opp-search-bar"
+            onSubmit={(e) => {
+              e.preventDefault();
+              resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }}
+          >
             <div className="opp-search-group">
               <label htmlFor="opp-keyword" className="opp-search-label">Job title or keyword</label>
               <input 
@@ -139,10 +162,10 @@ export const Opportunities: React.FC = () => {
               />
             </div>
 
-            <button type="button" className="btn-pill-green opp-search-btn">
+            <button type="submit" className="btn-pill-green opp-search-btn">
               Search jobs
             </button>
-          </div>
+          </form>
 
           {loadState === 'error' && (
             <div className="opp-notice-banner" role="alert">
@@ -159,7 +182,7 @@ export const Opportunities: React.FC = () => {
       </section>
 
       {/* 2. Main 2-Column: Filters Sidebar + Results Grid */}
-      <section className="opp-main-section">
+      <section className="opp-main-section" ref={resultsRef}>
         <div className="container opp-main-grid">
           {/* Left Column: Filter Sidebar */}
           <aside className={`opp-filter-sidebar ${filtersOpen ? '' : 'opp-filter-sidebar--collapsed'}`} aria-label="Job filters">
@@ -244,7 +267,7 @@ export const Opportunities: React.FC = () => {
 
             {/* Job Cards */}
             <div className="opp-cards-list">
-              {loadState === 'loading' ? null : filteredVacancies.length === 0 ? (
+              {loadState === 'loading' || loadState === 'error' ? null : filteredVacancies.length === 0 ? (
                 <div className="no-vacancies-box">
                   <p>{vacancies.length === 0 ? 'There are no open vacancies right now. Send us your CV and we will match you to new roles.' : 'No matching opportunities found for your criteria.'}</p>
                   <button type="button" onClick={clearFilters} className="btn-pill-outline" style={{ marginTop: '12px' }}>
@@ -252,11 +275,27 @@ export const Opportunities: React.FC = () => {
                   </button>
                 </div>
               ) : (
-                filteredVacancies.map((job) => (
+                paginatedVacancies.map((job) => {
+                  const targetJobId = job.dbId || job.id;
+                  const saved = isAuthenticated && (isJobSaved(targetJobId) || isJobSaved(job.id));
+                  return (
                   <div key={job.id} className="job-card">
                     <div className="job-card__top">
                       <span className="job-badge">{job.sector}</span>
-                      <span className="job-ref">{job.id}</span>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        {isAuthenticated && (
+                          <button
+                            type="button"
+                            onClick={() => (saved ? unsaveJob(targetJobId) : saveJob(targetJobId))}
+                            aria-label={saved ? 'Remove saved role' : 'Save role'}
+                            title={saved ? 'Saved to profile' : 'Save role'}
+                            style={{ background: 'none', border: 'none', cursor: 'pointer', color: saved ? '#a88538' : '#637780', padding: '2px' }}
+                          >
+                            <Bookmark size={16} fill={saved ? '#a88538' : 'none'} />
+                          </button>
+                        )}
+                        <span className="job-ref">{job.id}</span>
+                      </div>
                     </div>
 
                     <h3 className="job-card__title">{job.title}</h3>
@@ -285,22 +324,53 @@ export const Opportunities: React.FC = () => {
                       </Link>
                     </div>
                   </div>
-                ))
+                  );
+                })
               )}
             </div>
 
             {/* Pagination */}
-            <div className="opp-pagination">
-              <button type="button" className="pagination-btn pagination-btn--nav" aria-label="Previous page" disabled>
-                <ChevronLeft size={16} />
-              </button>
-              <button type="button" className="pagination-btn pagination-btn--active">
-                1
-              </button>
-              <button type="button" className="pagination-btn pagination-btn--nav" aria-label="Next page" disabled>
-                <ChevronRight size={16} />
-              </button>
-            </div>
+            {totalPages > 1 && (
+              <div className="opp-pagination">
+                <button
+                  type="button"
+                  className="pagination-btn pagination-btn--nav"
+                  aria-label="Previous page"
+                  disabled={safePage <= 1}
+                  onClick={() => {
+                    setCurrentPage((p) => Math.max(1, p - 1));
+                    resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                  }}
+                >
+                  <ChevronLeft size={16} />
+                </button>
+                {Array.from({ length: totalPages }, (_, i) => i + 1).map((pageNum) => (
+                  <button
+                    key={pageNum}
+                    type="button"
+                    className={`pagination-btn ${pageNum === safePage ? 'pagination-btn--active' : ''}`}
+                    onClick={() => {
+                      setCurrentPage(pageNum);
+                      resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }}
+                  >
+                    {pageNum}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  className="pagination-btn pagination-btn--nav"
+                  aria-label="Next page"
+                  disabled={safePage >= totalPages}
+                  onClick={() => {
+                    setCurrentPage((p) => Math.min(totalPages, p + 1));
+                    resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                  }}
+                >
+                  <ChevronRight size={16} />
+                </button>
+              </div>
+            )}
 
             {/* Not Seeing Your Next Role Callout */}
             <div className="not-seeing-role-card">

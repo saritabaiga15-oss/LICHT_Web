@@ -30,6 +30,18 @@ import { EmployerJobListing, TalentCandidate, EmployerApplicant } from '../types
 import { submitEmployerStaffingForm } from '../services/api';
 import './EmployerLanding.css';
 
+function safeHttpUrl(url?: string): string | null {
+  if (!url) return null;
+  const trimmed = url.trim();
+  if (!/^https?:\/\//i.test(trimmed)) return null;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? parsed.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
 export const EmployerLanding: React.FC = () => {
   const {
     employer,
@@ -88,9 +100,11 @@ export const EmployerLanding: React.FC = () => {
   const [quickEmail, setQuickEmail] = useState('');
   const [quickPhone, setQuickPhone] = useState('');
   const [quickRole, setQuickRole] = useState('');
-  const [quickStaffCount, setQuickStaffCount] = useState('1');
   const [quickUrgency, setQuickUrgency] = useState('Immediate (under 48 hrs)');
+  const [quickConsent, setQuickConsent] = useState(false);
+  const [isQuickSubmitting, setIsQuickSubmitting] = useState(false);
   const [quickSubmitSuccess, setQuickSubmitSuccess] = useState(false);
+  const [quickSubmittedSummary, setQuickSubmittedSummary] = useState<{ contact: string; role: string; org: string } | null>(null);
   const [quickSubmitError, setQuickSubmitError] = useState<string | null>(null);
   const [quickReference, setQuickReference] = useState<string | null>(null);
 
@@ -122,7 +136,11 @@ export const EmployerLanding: React.FC = () => {
 
   const handlePostJob = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!jobTitle.trim() || !jobLocation.trim() || isPostingJob) return;
+    if (isPostingJob) return;
+    if (!jobTitle.trim() || !jobLocation.trim()) {
+      setPostJobError('Please enter both a job title and work location.');
+      return;
+    }
 
     setIsPostingJob(true);
     setPostJobError(null);
@@ -150,30 +168,52 @@ export const EmployerLanding: React.FC = () => {
 
   const handleQuickRequestSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isQuickSubmitting) return;
     setQuickSubmitError(null);
     if (!quickOrg.trim() || !quickEmail.trim() || !quickRole.trim() || !quickContact.trim()) {
       setQuickSubmitError('Please complete the required fields: organisation, your name, work email and role.');
       return;
     }
-    if (!quickPhone.trim()) {
-      setQuickSubmitError('Please add a contact phone number so a consultant can reach you.');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(quickEmail.trim())) {
+      setQuickSubmitError('Please enter a valid work email address.');
       return;
     }
+    if (!quickPhone.trim() || quickPhone.replace(/\D/g, '').length < 7) {
+      setQuickSubmitError('Please add a valid contact phone number so a consultant can reach you.');
+      return;
+    }
+    if (!quickConsent) {
+      setQuickSubmitError('Please accept the recruitment privacy policy before submitting.');
+      return;
+    }
+    setIsQuickSubmitting(true);
     try {
+      const submittedOrg = quickOrg.trim();
+      const submittedContact = quickContact.trim();
+      const submittedRole = quickRole.trim();
       const res = await submitEmployerStaffingForm({
-        organisationName: quickOrg.trim(),
-        fullName: quickContact.trim(),
+        organisationName: submittedOrg,
+        fullName: submittedContact,
         email: quickEmail.trim(),
         telephone: quickPhone.trim(),
-        jobTitle: quickRole.trim(),
-        numberOfVacancies: quickStaffCount,
+        jobTitle: submittedRole,
+        numberOfVacancies: '1',
         expectedStartDate: quickUrgency,
         privacyConsent: true
       });
       setQuickReference(res?.referenceCode || null);
+      setQuickSubmittedSummary({ contact: submittedContact, role: submittedRole, org: submittedOrg });
+      setQuickOrg('');
+      setQuickContact('');
+      setQuickEmail('');
+      setQuickPhone('');
+      setQuickRole('');
+      setQuickConsent(false);
       setQuickSubmitSuccess(true);
     } catch (err: any) {
       setQuickSubmitError(err?.message || 'Could not submit your request. Please try again or call us.');
+    } finally {
+      setIsQuickSubmitting(false);
     }
   };
 
@@ -275,7 +315,7 @@ export const EmployerLanding: React.FC = () => {
           {/* Metrics Overview Strip */}
           <section className="emp-metrics-strip">
             <div className="emp-metric-card">
-              <span className="emp-metric-num">{jobListings.length}</span>
+              <span className="emp-metric-num">{jobListings.filter(j => j.status === 'Active').length}</span>
               <span className="emp-metric-label">Active Vacancies</span>
             </div>
             <div className="emp-metric-card">
@@ -454,6 +494,7 @@ export const EmployerLanding: React.FC = () => {
                                     <option value="Shortlisted">Shortlisted</option>
                                     <option value="Interview Scheduled">Interview Scheduled</option>
                                     <option value="Offer Extended">Offer Extended</option>
+                                    <option value="Placed">Placed</option>
                                     <option value="Declined">Declined</option>
                                   </select>
                                 </div>
@@ -512,6 +553,7 @@ export const EmployerLanding: React.FC = () => {
                     <option value="Care homes">Care Homes</option>
                     <option value="Healthcare">Healthcare / NHS</option>
                     <option value="Supported living">Supported Living</option>
+                    <option value="Corporate">Corporate / Management</option>
                   </select>
 
                   <select
@@ -741,7 +783,14 @@ export const EmployerLanding: React.FC = () => {
                 {!isEditingProfile && (
                   <button
                     type="button"
-                    onClick={() => setIsEditingProfile(true)}
+                    onClick={() => {
+                      setEditContactName(employer.contactName || '');
+                      setEditRoleTitle(employer.roleTitle || '');
+                      setEditPhone(employer.phone || '');
+                      setEditAddress(employer.registeredAddress || employer.location || '');
+                      setEditWebsite(employer.website || '');
+                      setIsEditingProfile(true);
+                    }}
                     className="btn-pill-green"
                   >
                     Edit Company Details
@@ -761,13 +810,18 @@ export const EmployerLanding: React.FC = () => {
                   <h3 className="emp-section-subtitle">Update Operational Details</h3>
                   <form onSubmit={async (e) => {
                     e.preventDefault();
+                    const cleanedWeb = editWebsite.trim();
+                    if (cleanedWeb && !safeHttpUrl(cleanedWeb)) {
+                      showToast('Website URL must start with http:// or https://');
+                      return;
+                    }
                     const res = await updateEmployerProfile({
                       contactName: editContactName.trim() || employer.contactName,
                       roleTitle: editRoleTitle.trim() || employer.roleTitle,
                       phone: editPhone.trim() || employer.phone,
                       registeredAddress: editAddress.trim() || employer.registeredAddress,
                       location: editAddress.trim() || employer.location,
-                      website: editWebsite.trim() || employer.website
+                      website: cleanedWeb || employer.website
                     });
                     if (!res.success) {
                       showToast(res.message || 'Could not save your profile.');
@@ -815,7 +869,7 @@ export const EmployerLanding: React.FC = () => {
                           onChange={(e) => setEditAddress(e.target.value)}
                         />
                       </div>
-                      <div className="emp-form-field" style={{ gridColumn: 'span 2' }}>
+                      <div className="emp-form-field emp-form-field--full">
                         <label className="emp-field-label">Official Website</label>
                         <input
                           type="url"
@@ -886,9 +940,13 @@ export const EmployerLanding: React.FC = () => {
                       {employer.website && (
                         <div className="emp-pcard-row">
                           <span className="emp-pcard-label">Website:</span>
-                          <a href={employer.website} target="_blank" rel="noopener noreferrer" className="emp-pcard-link">
-                            {employer.website} ↗
-                          </a>
+                          {safeHttpUrl(employer.website) ? (
+                            <a href={safeHttpUrl(employer.website)!} target="_blank" rel="noopener noreferrer" className="emp-pcard-link">
+                              {employer.website} ↗
+                            </a>
+                          ) : (
+                            <span className="emp-pcard-value">{employer.website}</span>
+                          )}
                         </div>
                       )}
                     </div>
@@ -1060,6 +1118,7 @@ export const EmployerLanding: React.FC = () => {
                       <option value="Shortlisted">Shortlisted</option>
                       <option value="Interview Scheduled">Interview Scheduled</option>
                       <option value="Offer Extended">Offer Extended</option>
+                      <option value="Placed">Placed</option>
                       <option value="Declined">Declined</option>
                     </select>
                   </div>
@@ -1312,6 +1371,7 @@ export const EmployerLanding: React.FC = () => {
                 <option value="Care homes">Care Homes</option>
                 <option value="Healthcare">Healthcare / Clinical</option>
                 <option value="Supported living">Supported Living</option>
+                <option value="Corporate">Corporate / Management</option>
               </select>
 
               <select
@@ -1372,12 +1432,12 @@ export const EmployerLanding: React.FC = () => {
                   <CheckCircle2 size={48} className="text-green" />
                   <h3>Staffing Brief Received</h3>
                   <p>
-                    Thank you, {quickContact}. Your vacancy for <strong>{quickRole}</strong> at <em>{quickOrg}</em> has been submitted. A placement coordinator will contact you shortly.
+                    Thank you, {quickSubmittedSummary?.contact || quickContact}. Your vacancy for <strong>{quickSubmittedSummary?.role || quickRole}</strong> at <em>{quickSubmittedSummary?.org || quickOrg}</em> has been submitted. A placement coordinator will contact you shortly.
                   </p>
                   {quickReference && <p>Your reference: <strong>{quickReference}</strong></p>}
                   <button
                     type="button"
-                    onClick={() => setQuickSubmitSuccess(false)}
+                    onClick={() => { setQuickSubmitSuccess(false); setQuickSubmittedSummary(null); }}
                     className="btn-pill-green"
                     style={{ marginTop: '16px' }}
                   >
@@ -1385,7 +1445,7 @@ export const EmployerLanding: React.FC = () => {
                   </button>
                 </div>
               ) : (
-                <form onSubmit={handleQuickRequestSubmit} className="emp-quick-form">
+                <form onSubmit={handleQuickRequestSubmit} className="emp-quick-form" noValidate>
                   <h3 className="emp-qform-title">Quick Staffing Request</h3>
                   {quickSubmitError && (
                     <div className="emp-error-box" role="alert">
@@ -1444,6 +1504,7 @@ export const EmployerLanding: React.FC = () => {
                         placeholder="+44 20 7946 0000"
                         value={quickPhone}
                         onChange={(e) => setQuickPhone(e.target.value)}
+                        required
                       />
                     </div>
 
@@ -1476,8 +1537,20 @@ export const EmployerLanding: React.FC = () => {
                     </div>
                   </div>
 
-                  <button type="submit" className="btn-pill-green emp-qsubmit-btn">
-                    Post Job / Request Staff ↗
+                  <label className="emp-qconsent">
+                    <input
+                      type="checkbox"
+                      checked={quickConsent}
+                      onChange={(e) => setQuickConsent(e.target.checked)}
+                    />
+                    <span>
+                      I accept the{' '}
+                      <Link to="/privacy-policy" target="_blank">recruitment privacy policy</Link>.
+                    </span>
+                  </label>
+
+                  <button type="submit" className="btn-pill-green emp-qsubmit-btn" disabled={isQuickSubmitting}>
+                    {isQuickSubmitting ? 'Submitting...' : 'Post Job / Request Staff ↗'}
                   </button>
                 </form>
               )}
@@ -1516,69 +1589,6 @@ export const EmployerLanding: React.FC = () => {
           </div>
         </div>
       </section>
-
-      {/* CANDIDATE MODAL IN PUBLIC VIEW */}
-      {selectedCandidate && (
-        <div className="emp-modal-overlay" onClick={() => setSelectedCandidate(null)}>
-          <div className="emp-modal-card" onClick={(e) => e.stopPropagation()}>
-            <div className="emp-modal-header">
-              <div>
-                <span className="emp-modal-badge">{selectedCandidate.sector}</span>
-                <h3 className="emp-modal-name">{selectedCandidate.name}</h3>
-                <p className="emp-modal-sub">{selectedCandidate.headline}</p>
-              </div>
-              <button
-                type="button"
-                className="emp-modal-close"
-                onClick={() => setSelectedCandidate(null)}
-              >
-                ✕
-              </button>
-            </div>
-
-            <div className="emp-modal-body">
-              <p className="emp-modal-text">{selectedCandidate.summary}</p>
-
-              <div className="emp-modal-section">
-                <h4 className="emp-modal-sec-title">Key Healthcare Skills</h4>
-                <div className="emp-skills-row">
-                  {selectedCandidate.skills.map(s => (
-                    <span key={s} className="emp-skill-chip">{s}</span>
-                  ))}
-                </div>
-              </div>
-
-              <div className="emp-modal-section">
-                <h4 className="emp-modal-sec-title">Certifications & Accreditations</h4>
-                <ul className="emp-cert-list">
-                  {selectedCandidate.certifications.map(c => (
-                    <li key={c}><CheckCircle2 size={14} className="text-green" /> {c}</li>
-                  ))}
-                </ul>
-              </div>
-
-              <div className="emp-modal-actions">
-                <button
-                  type="button"
-                  className="btn-pill-green"
-                  onClick={() => {
-                    handleCandidateInterviewRequest(selectedCandidate);
-                  }}
-                >
-                  Request Candidate Dossier ↗
-                </button>
-                <button
-                  type="button"
-                  className="btn-pill-outline"
-                  onClick={() => setSelectedCandidate(null)}
-                >
-                  Close
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 };

@@ -49,7 +49,7 @@ export const Services: React.FC = () => {
 
             {/* Right Column: 4 Sectors Interactive List */}
             <div className="services-focus-right">
-              <div className="sector-row-card">
+              <Link to="/services/care-homes" className="sector-row-card">
                 <div className="sector-row-card__num">01</div>
                 <div className="sector-row-card__main">
                   <div className="sector-row-card__header">
@@ -63,9 +63,9 @@ export const Services: React.FC = () => {
                     Care assistants · Senior carers · Domestic support
                   </div>
                 </div>
-              </div>
+              </Link>
 
-              <div className="sector-row-card">
+              <Link to="/services/healthcare" className="sector-row-card">
                 <div className="sector-row-card__num">02</div>
                 <div className="sector-row-card__main">
                   <div className="sector-row-card__header">
@@ -79,9 +79,9 @@ export const Services: React.FC = () => {
                     Healthcare assistants · Registered nurses · Clinical support
                   </div>
                 </div>
-              </div>
+              </Link>
 
-              <div className="sector-row-card">
+              <Link to="/opportunities" className="sector-row-card">
                 <div className="sector-row-card__num">03</div>
                 <div className="sector-row-card__main">
                   <div className="sector-row-card__header">
@@ -95,9 +95,9 @@ export const Services: React.FC = () => {
                     Support workers · Team leaders · Service support
                   </div>
                 </div>
-              </div>
+              </Link>
 
-              <div className="sector-row-card">
+              <Link to="/services/corporate" className="sector-row-card">
                 <div className="sector-row-card__num">04</div>
                 <div className="sector-row-card__main">
                   <div className="sector-row-card__header">
@@ -111,7 +111,7 @@ export const Services: React.FC = () => {
                     Administration · Reception · Operations · Business support
                   </div>
                 </div>
-              </div>
+              </Link>
             </div>
           </div>
         </div>

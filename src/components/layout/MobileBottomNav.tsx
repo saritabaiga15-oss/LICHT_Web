@@ -55,7 +55,7 @@ export const MobileBottomNav: React.FC = () => {
         </NavLink>
 
         <NavLink 
-          to={isEmployerAuthenticated ? "/employer" : "/employer"} 
+          to="/employer" 
           className={`mobile-nav-btn mobile-nav-btn--employer ${isEmployersActive ? 'mobile-nav-btn--active' : ''}`}
         >
           <div className="mobile-nav-icon-wrap">

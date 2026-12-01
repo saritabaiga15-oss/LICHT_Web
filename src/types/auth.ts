@@ -96,7 +96,7 @@ export interface AuthContextType {
   user: UserProfile | null;
   isAuthenticated: boolean;
   isLoading: boolean;
-  login: (email: string, password: string) => Promise<ActionResult>;
+  login: (email: string, password: string, rememberMe?: boolean) => Promise<ActionResult>;
   signup: (profileData: Partial<UserProfile> & { password: string }) => Promise<ActionResult>;
   logout: () => void;
   refreshProfile: () => Promise<void>;

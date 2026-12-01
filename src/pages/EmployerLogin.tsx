@@ -75,6 +75,14 @@ export const EmployerLogin: React.FC<EmployerLoginProps> = ({ initialTab = 'sign
   const [regError, setRegError] = useState('');
   const [isRegistering, setIsRegistering] = useState(false);
 
+  // Sync active tab if the route prop changes
+  React.useEffect(() => {
+    setActiveTab(initialTab);
+    setLoginError('');
+    setRegError('');
+    setRegDocWarning('');
+  }, [initialTab]);
+
   // If already logged in, redirect to employer dashboard
   React.useEffect(() => {
     if (isEmployerAuthenticated) {
@@ -88,8 +96,12 @@ export const EmployerLogin: React.FC<EmployerLoginProps> = ({ initialTab = 'sign
     setLoginError('');
     setLoginPending('');
 
-    if (!email.trim() || !email.includes('@')) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
       setLoginError('Please enter a valid work email address.');
+      return;
+    }
+    if (!password) {
+      setLoginError('Please enter your password.');
       return;
     }
 
@@ -122,6 +134,10 @@ export const EmployerLogin: React.FC<EmployerLoginProps> = ({ initialTab = 'sign
       setRegError('Please specify the facility registered address and UK postcode.');
       return;
     }
+    if (regWebsite.trim() && !/^https?:\/\/[^\s/$.?#].[^\s]*$/i.test(regWebsite.trim())) {
+      setRegError('Website URL must start with http:// or https://.');
+      return;
+    }
     setRegStep(2);
   };
 
@@ -133,12 +149,12 @@ export const EmployerLogin: React.FC<EmployerLoginProps> = ({ initialTab = 'sign
       setRegError('Please provide the full name of the key contact person.');
       return;
     }
-    if (!regWorkEmail.trim() || !regWorkEmail.includes('@')) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(regWorkEmail.trim())) {
       setRegError('Please enter a valid work email address.');
       return;
     }
-    if (!regPhone.trim()) {
-      setRegError('Please provide a direct telephone number.');
+    if (!regPhone.trim() || regPhone.replace(/\D/g, '').length < 7) {
+      setRegError('Please provide a valid direct telephone number.');
       return;
     }
     setRegStep(3);
@@ -847,7 +863,7 @@ export const EmployerLogin: React.FC<EmployerLoginProps> = ({ initialTab = 'sign
                       <button
                         type="button"
                         className="btn-pill-green"
-                        onClick={() => { setActiveTab('signin'); setRegSubmitted(false); }}
+                        onClick={() => { setActiveTab('signin'); setRegSubmitted(false); setRegDocWarning(''); setRegError(''); }}
                       >
                         Back to Sign In <ArrowRight size={16} />
                       </button>

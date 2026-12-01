@@ -72,6 +72,14 @@ export const EmployerEnquiryForm: React.FC = () => {
     }
     if (!formData.telephone.trim()) {
       newErrors.telephone = 'Please provide a contact telephone number';
+    } else if (formData.telephone.replace(/\D/g, '').length < 7) {
+      newErrors.telephone = 'Please enter a valid contact telephone number';
+    }
+    if (formData.numberOfVacancies) {
+      const count = Number(formData.numberOfVacancies);
+      if (!Number.isInteger(count) || count < 1 || count > 50) {
+        newErrors.numberOfVacancies = 'Number of positions must be between 1 and 50';
+      }
     }
     if (!formData.jobTitle.trim()) {
       newErrors.jobTitle = 'Please specify the vacancy or role required';

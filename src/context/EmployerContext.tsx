@@ -17,6 +17,7 @@ import {
   setToken,
   employerLogin as apiEmployerLogin,
   employerRegister as apiEmployerRegister,
+  employerLogoutApi,
   fetchEmployerProfile,
   updateEmployerProfileApi,
   fetchEmployerJobs,
@@ -146,6 +147,9 @@ export const EmployerProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [savedCandidates, setSavedCandidates] = useState<string[]>([]);
 
   const employerLogout = useCallback(() => {
+    if (getToken('employer')) {
+      employerLogoutApi().catch(() => {});
+    }
     setToken('employer', null);
     setEmployer(null);
     setJobListings([]);
@@ -180,7 +184,9 @@ export const EmployerProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   useEffect(() => {
     if (!getToken('employer')) return;
     loadEmployerData()
-      .catch(() => employerLogout())
+      .catch((err) => {
+        if (err instanceof ApiError && err.status === 401) employerLogout();
+      })
       .finally(() => setIsEmployerLoading(false));
   }, [loadEmployerData, employerLogout]);
 

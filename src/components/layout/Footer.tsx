@@ -61,7 +61,7 @@ export const Footer: React.FC = () => {
           <div className="global-footer__legal-links">
             <Link to="/privacy-policy">Privacy policy</Link>
             <Link to="/cookie-policy">Cookie preferences</Link>
-            <Link to="/terms">Accessibility</Link>
+            <Link to="/terms">Terms &amp; conditions</Link>
           </div>
         </div>
       </div>

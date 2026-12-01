@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import {
   Mail,
   Lock,
@@ -18,8 +18,6 @@ import { sendOtpEmail, verifyOtpCode, resetPasswordWithOtp } from '../services/a
 import './ForgotPassword.css';
 
 export const ForgotPassword: React.FC = () => {
-  const navigate = useNavigate();
-
   // Step state: 1 = Email, 2 = OTP, 3 = New Password, 4 = Success
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
 
@@ -38,6 +36,15 @@ export const ForgotPassword: React.FC = () => {
 
   // References for 6 OTP input boxes
   const otpInputRefs = useRef<(HTMLInputElement | null)[]>([]);
+  const focusTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (focusTimerRef.current !== null) {
+        window.clearTimeout(focusTimerRef.current);
+      }
+    };
+  }, []);
 
   // Timer countdown for resend
   useEffect(() => {
@@ -55,7 +62,7 @@ export const ForgotPassword: React.FC = () => {
     setInfoMessage(null);
 
     const cleanEmail = email.trim().toLowerCase();
-    if (!cleanEmail || !cleanEmail.includes('@')) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
       setError('Please provide a valid registered email address.');
       return;
     }
@@ -69,7 +76,7 @@ export const ForgotPassword: React.FC = () => {
         res.message || `A 6-digit OTP verification code has been dispatched from info@lichtrecruitmentservices.com to ${cleanEmail}.`
       );
       // Auto focus first OTP input box on next tick
-      setTimeout(() => otpInputRefs.current[0]?.focus(), 150);
+      focusTimerRef.current = window.setTimeout(() => otpInputRefs.current[0]?.focus(), 150);
     } catch (err: any) {
       setError(err?.message || 'Could not send verification OTP. Please verify your email.');
     } finally {
