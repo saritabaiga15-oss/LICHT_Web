@@ -364,8 +364,8 @@ export const Contact: React.FC = () => {
                 </div>
                 <div>
                   <span className="side-channel-label">Telephone</span>
-                  <a href="tel:+442079460812" className="side-channel-val side-channel-link">
-                    +44 20 7946 0812
+                  <a href="tel:+447831082965" className="side-channel-val side-channel-link">
+                    07831 082965
                   </a>
                   <span className="side-channel-sub">Mon–Fri: 9:00 AM – 5:30 PM (GMT)</span>
                 </div>
