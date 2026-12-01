@@ -78,7 +78,19 @@
   --container-narrow: 920px;
   --navbar-height: 76px;
 
+  /* Legacy alias tokens used across sub-pages & forms */
+  --color-deep-teal: #0a222c;
+  --color-soft-teal: #12333e;
+  --color-teal-darker: #06181f;
+  --color-teal-border: rgba(255, 255, 255, 0.16);
+  --color-royal-gold: #a88538;
+  --color-text-light: #ffffff;
+  --color-text-light-muted: #cbd5e1;
+  --color-bg-warm: #f5f3ec;
+  --radius-full: 9999px;
+
   /* Transitions */
   --transition-fast: 150ms ease;
   --transition-normal: 250ms ease;
+  --transition-slow: 400ms ease;
 }
