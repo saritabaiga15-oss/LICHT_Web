@@ -20,7 +20,7 @@ export const Candidates: React.FC = () => {
     {
       step: '01',
       title: 'Explore Opportunities',
-      desc: 'Browse our vacancies across care homes, healthcare, and corporate sectors to find roles matching your experience.'
+      desc: 'Browse our vacancies with care homes and healthcare providers to find roles matching your experience.'
     },
     {
       step: '02',
@@ -77,7 +77,7 @@ export const Candidates: React.FC = () => {
             <span className="hero-text-gold">starts here.</span>
           </h1>
           <p className="candidates-hero-lead">
-            Explore available opportunities or share your CV so our team can consider your information for relevant roles across care homes, healthcare, and corporate environments.
+            Explore available opportunities or share your CV so our team can consider your information for relevant roles with care homes and healthcare providers.
           </p>
           <div className="hero-cta-group" style={{ justifyContent: 'center', marginTop: '2rem' }}>
             <Link to="/opportunities" className="btn-figma-primary">
@@ -139,7 +139,7 @@ export const Candidates: React.FC = () => {
               </div>
               <h4>Clear, Up-to-Date CV</h4>
               <p>
-                Include accurate dates of employment with no unexplained gaps, detailed duties in previous care or office roles, and contact details.
+                Include accurate dates of employment with no unexplained gaps, detailed duties in previous care or healthcare roles, and contact details.
               </p>
             </div>
 
@@ -194,7 +194,7 @@ export const Candidates: React.FC = () => {
           <h2>Ready to Take the Next Step?</h2>
           <div className="gold-line center-gold-line" />
           <p className="lead-paragraph">
-            Submit your CV today and allow LICHT Recruitment Services Limited to connect your qualifications with suitable healthcare, care home, or corporate vacancies.
+            Submit your CV today and allow LICHT Recruitment Services Limited to connect your qualifications with suitable care home and healthcare vacancies.
           </p>
           <div className="closing-btn-group">
             <Link to="/submit-cv" className="btn btn-primary">

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   User,
@@ -20,7 +20,6 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { ExperienceItem, ExperienceLevel, EducationItem } from '../types/auth';
-import { sendOtpEmail, verifyOtpCode } from '../services/api';
 import './SignUp.css';
 
 export const SignUp: React.FC = () => {
@@ -36,75 +35,9 @@ export const SignUp: React.FC = () => {
   const [phone, setPhone] = useState('');
   const [location, setLocation] = useState('');
   const [postcode, setPostcode] = useState('');
-  const [targetSector, setTargetSector] = useState<'Care homes' | 'Healthcare' | 'Supported living' | 'Corporate'>('Care homes');
+  const [targetSector, setTargetSector] = useState<'Care homes' | 'Healthcare'>('Care homes');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-
-  // Email OTP verification state
-  const [emailVerified, setEmailVerified] = useState(false);
-  const [showOtpInput, setShowOtpInput] = useState(false);
-  const [signupOtp, setSignupOtp] = useState('');
-  const [otpSending, setOtpSending] = useState(false);
-  const [otpVerifying, setOtpVerifying] = useState(false);
-  const [otpNotice, setOtpNotice] = useState<string | null>(null);
-  const [otpCooldown, setOtpCooldown] = useState(0);
-
-  useEffect(() => {
-    if (otpCooldown <= 0) return;
-    const timer = window.setInterval(() => {
-      setOtpCooldown((prev) => (prev > 0 ? prev - 1 : 0));
-    }, 1000);
-    return () => window.clearInterval(timer);
-  }, [otpCooldown]);
-
-  const handleEmailChange = (val: string) => {
-    setEmail(val);
-    setEmailVerified(false);
-    setShowOtpInput(false);
-    setSignupOtp('');
-    setOtpNotice(null);
-  };
-
-  const handleSendSignupOtp = async () => {
-    setError(null);
-    setOtpNotice(null);
-    const cleanEmail = email.trim().toLowerCase();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-      setError('Please enter a valid email address before requesting a verification code.');
-      return;
-    }
-    setOtpSending(true);
-    try {
-      const res = await sendOtpEmail(cleanEmail, 'signup');
-      setShowOtpInput(true);
-      setOtpCooldown(60);
-      setOtpNotice(res.message || `6-digit code sent from info@lichtrecruitmentservices.com to ${cleanEmail}.`);
-    } catch (err: any) {
-      setError(err?.message || 'Unable to send verification code. Please check your email and try again.');
-    } finally {
-      setOtpSending(false);
-    }
-  };
-
-  const handleVerifySignupOtp = async () => {
-    setError(null);
-    const code = signupOtp.replace(/\D/g, '').trim();
-    if (code.length !== 6) {
-      setError('Please enter the 6-digit verification code sent to your email.');
-      return;
-    }
-    setOtpVerifying(true);
-    try {
-      await verifyOtpCode(email.trim().toLowerCase(), code, 'signup');
-      setEmailVerified(true);
-      setShowOtpInput(false);
-      setOtpNotice(null);
-    } catch (err: any) {
-      setError(err?.message || 'Invalid or expired verification code.');
-    } finally {
-      setOtpVerifying(false);
-    }
-  };
 
   // Step 2: Previous Experience & Professional Profile
   const [experienceLevel, setExperienceLevel] = useState<ExperienceLevel>('3+ years of experience');
@@ -244,10 +177,6 @@ export const SignUp: React.FC = () => {
       setError('Please enter a valid email address.');
       return;
     }
-    if (!emailVerified) {
-      setError('Please verify your email address with the 6-digit OTP code before continuing.');
-      return;
-    }
     if (password.length < 8 || !/[A-Za-z]/.test(password) || !/\d/.test(password)) {
       setError('Password must be at least 8 characters and include a letter and a number.');
       return;
@@ -355,7 +284,7 @@ export const SignUp: React.FC = () => {
           </div>
           <h1 className="signup-title">Create Your Candidate Profile</h1>
           <p className="signup-subtitle">
-            Complete your profile once to apply for healthcare, care home, and supported living placements across the UK.
+            Complete your profile once to apply for care home and healthcare placements across the UK.
           </p>
 
           <div className="stepper-track">
@@ -421,68 +350,12 @@ export const SignUp: React.FC = () => {
                       type="email"
                       autoComplete="email"
                       value={email}
-                      onChange={(e) => handleEmailChange(e.target.value)}
+                      onChange={(e) => setEmail(e.target.value)}
                       placeholder="sarah.jenkins@example.co.uk"
                       className="auth-input"
                       required
                     />
                   </div>
-                  {emailVerified ? (
-                    <div className="email-otp-verified-pill">
-                      <CheckCircle2 size={15} />
-                      <span>Email verified</span>
-                    </div>
-                  ) : (
-                    <div className="email-otp-wrapper">
-                      {!showOtpInput ? (
-                        <div className="email-otp-prompt-row">
-                          <button
-                            type="button"
-                            className="email-otp-action-btn"
-                            onClick={handleSendSignupOtp}
-                            disabled={otpSending || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())}
-                          >
-                            {otpSending ? 'Sending OTP...' : 'Verify email via OTP'}
-                          </button>
-                          <span className="email-otp-helper">
-                            A 6-digit code will be sent from <code>info@lichtrecruitmentservices.com</code>
-                          </span>
-                        </div>
-                      ) : (
-                        <div className="email-otp-card">
-                          <div className="email-otp-input-row">
-                            <input
-                              type="text"
-                              inputMode="numeric"
-                              maxLength={6}
-                              value={signupOtp}
-                              onChange={(e) => setSignupOtp(e.target.value.replace(/\D/g, ''))}
-                              placeholder="6-digit OTP"
-                              className="signup-otp-input"
-                              aria-label="Email verification code"
-                            />
-                            <button
-                              type="button"
-                              className="btn-figma-primary email-otp-confirm-btn"
-                              onClick={handleVerifySignupOtp}
-                              disabled={otpVerifying || signupOtp.length !== 6}
-                            >
-                              {otpVerifying ? 'Verifying...' : 'Confirm'}
-                            </button>
-                            <button
-                              type="button"
-                              className="email-otp-resend-btn"
-                              onClick={handleSendSignupOtp}
-                              disabled={otpCooldown > 0 || otpSending}
-                            >
-                              {otpCooldown > 0 ? `Resend (${otpCooldown}s)` : 'Resend'}
-                            </button>
-                          </div>
-                          {otpNotice && <div className="email-otp-notice-msg">{otpNotice}</div>}
-                        </div>
-                      )}
-                    </div>
-                  )}
                 </div>
               </div>
 
@@ -515,9 +388,7 @@ export const SignUp: React.FC = () => {
                       className="auth-input auth-select"
                     >
                       <option value="Care homes">Care Homes & Residential</option>
-                      <option value="Healthcare">Healthcare & Clinical Units</option>
-                      <option value="Supported living">Supported Living</option>
-                      <option value="Corporate">Corporate & Business Operations</option>
+                      <option value="Healthcare">Healthcare providers</option>
                     </select>
                   </div>
                 </div>
@@ -639,7 +510,7 @@ export const SignUp: React.FC = () => {
                         ✓ <strong>Student / Fresher friendly:</strong> Prior employment below is optional. You can enter placements, volunteer work, or proceed with your educational background.
                       </span>
                     ) : (
-                      <span>Select your cumulative career experience in care homes, hospitals, or supported living.</span>
+                      <span>Select your cumulative career experience in care homes or healthcare settings.</span>
                     )}
                   </div>
                 </div>

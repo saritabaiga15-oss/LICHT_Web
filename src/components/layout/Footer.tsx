@@ -18,7 +18,7 @@ export const Footer: React.FC = () => {
               Reliable People. Professional Recruitment.
             </p>
             <p className="global-footer__tagline">
-              People-first recruitment for care, healthcare, supported living and corporate teams.
+              People-first recruitment for care homes and healthcare providers.
             </p>
           </div>
 
@@ -48,6 +48,7 @@ export const Footer: React.FC = () => {
             <ul className="global-footer__list" role="list">
               <li><Link to="/about">About us</Link></li>
               <li><Link to="/about">Our approach</Link></li>
+              <li><Link to="/find-an-employee">Find an employee</Link></li>
               <li><Link to="/contact">Contact us</Link></li>
             </ul>
           </div>

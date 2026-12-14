@@ -4,8 +4,7 @@ import {
   Users, 
   ArrowUpRight, 
   HeartHandshake, 
-  Stethoscope, 
-  Building2,
+  Stethoscope,
   Sparkles
 } from 'lucide-react';
 import './Home.css';
@@ -95,11 +94,7 @@ export const Home: React.FC = () => {
           <div className="home-hero__sectors-row">
             <Link to="/services" className="hero-sector-tag">Care homes</Link>
             <span className="hero-sector-dot">·</span>
-            <Link to="/services" className="hero-sector-tag">Healthcare</Link>
-            <span className="hero-sector-dot">·</span>
-            <Link to="/services" className="hero-sector-tag">Supported living</Link>
-            <span className="hero-sector-dot">·</span>
-            <Link to="/services" className="hero-sector-tag">Corporate organisations</Link>
+            <Link to="/services" className="hero-sector-tag">Healthcare providers</Link>
           </div>
         </div>
       </section>
@@ -108,13 +103,16 @@ export const Home: React.FC = () => {
       <section className="editorial-bento-section">
         <div className="container">
           <div className="editorial-bento-grid">
-            {/* Left Column: Big Brand Heading, Manifesto & Photo */}
+            {/* Left Column: Big Brand Heading & Manifesto */}
             <div className="editorial-bento-left">
-              <h2 className="editorial-brand-title">LICHT &amp; CO.,</h2>
+              <h2 className="editorial-brand-title">Partners in care, not just recruiters.</h2>
               <p className="editorial-manifesto">
                 We believe recruitment is more than just filling rotas — it's about creating partnerships that inspire, support with dignity, and reflect the people who live, work, and thrive within them.
               </p>
+            </div>
 
+            {/* Right Column: Photo */}
+            <div className="editorial-bento-right">
               <div className="editorial-photo-box">
                 <img 
                   src="/assets/approach_discussion.jpg" 
@@ -123,46 +121,6 @@ export const Home: React.FC = () => {
                 />
                 <div className="editorial-photo-caption">
                   <span>Considered placement · Everyday dignity</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Right Column: 4-Grid Hairline Box */}
-            <div className="editorial-bento-right">
-              <div className="bento-matrix">
-                {/* Cell 1 */}
-                <div className="bento-cell">
-                  <p className="bento-cell-label">
-                    and right-to-work checks for every candidate we put forward.
-                  </p>
-                  <span className="bento-cell-number">DBS</span>
-                </div>
-
-                {/* Cell 2 */}
-                <div className="bento-cell">
-                  <p className="bento-cell-label">
-                    core specialist sectors across care, healthcare &amp; corporate.
-                  </p>
-                  <span className="bento-cell-number">4</span>
-                </div>
-
-                {/* Cell 3 */}
-                <div className="bento-cell">
-                  <p className="bento-cell-label">
-                    for candidates to register, upload a CV and apply for roles.
-                  </p>
-                  <span className="bento-cell-number">Free</span>
-                </div>
-
-                {/* Cell 4: High-Contrast Forest Green Cell */}
-                <div className="bento-cell bento-cell--dark">
-                  <p className="bento-cell-quote">
-                    Recruitment isn't just what you see — it's how the right person lives and works with you.
-                  </p>
-                  <Link to="/services" className="bento-cell-cta">
-                    <span>Learn more</span>
-                    <span className="arrow-up-right">↗</span>
-                  </Link>
                 </div>
               </div>
             </div>
@@ -191,7 +149,7 @@ export const Home: React.FC = () => {
             </div>
           </div>
 
-          {/* 3 Sector Cards */}
+          {/* 2 Sector Cards */}
           <div className="home-sectors-grid">
             {/* Card 1 */}
             <div className="sector-feature-card">
@@ -201,12 +159,12 @@ export const Home: React.FC = () => {
                 </div>
                 <span className="sector-card-index">01</span>
               </div>
-              <h3 className="sector-feature-card__title">Care & supported living</h3>
+              <h3 className="sector-feature-card__title">Care homes</h3>
               <p className="sector-feature-card__desc">
                 People who bring patience, compassion and consistency to everyday care.
               </p>
               <div className="sector-feature-card__tags">
-                Care assistants · Support workers
+                Care assistants · Senior carers
               </div>
             </div>
 
@@ -218,29 +176,12 @@ export const Home: React.FC = () => {
                 </div>
                 <span className="sector-card-index">02</span>
               </div>
-              <h3 className="sector-feature-card__title">Healthcare</h3>
+              <h3 className="sector-feature-card__title">Healthcare providers</h3>
               <p className="sector-feature-card__desc">
                 Professional recruitment for patient-focused teams and clinical environments.
               </p>
               <div className="sector-feature-card__tags">
                 Healthcare assistants · Nursing roles
-              </div>
-            </div>
-
-            {/* Card 3 */}
-            <div className="sector-feature-card">
-              <div className="sector-card-top-row">
-                <div className="sector-feature-card__icon">
-                  <Building2 size={22} color="#204836" strokeWidth={1.8} />
-                </div>
-                <span className="sector-card-index">03</span>
-              </div>
-              <h3 className="sector-feature-card__title">Corporate & business</h3>
-              <p className="sector-feature-card__desc">
-                Dependable talent that helps your organisation move forward with confidence.
-              </p>
-              <div className="sector-feature-card__tags">
-                Administration · Operations · Business support
               </div>
             </div>
           </div>
@@ -334,7 +275,7 @@ export const Home: React.FC = () => {
               Find your next role <span className="arrow-up-right">↗</span>
             </Link>
             <p className="home-navy-banner__note">
-              Care, healthcare and corporate opportunities
+              Care home and healthcare opportunities
             </p>
           </div>
         </div>

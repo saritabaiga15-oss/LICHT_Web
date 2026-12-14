@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { Navbar } from './components/layout/Navbar';
 import { Footer } from './components/layout/Footer';
 import { MobileBottomNav } from './components/layout/MobileBottomNav';
@@ -9,12 +9,12 @@ import { About } from './pages/About';
 import { Services } from './pages/Services';
 import { CareRecruitment } from './pages/CareRecruitment';
 import { HealthcareRecruitment } from './pages/HealthcareRecruitment';
-import { CorporateRecruitment } from './pages/CorporateRecruitment';
 import { Candidates } from './pages/Candidates';
 import { Opportunities } from './pages/Opportunities';
 import { OpportunityDetail } from './pages/OpportunityDetail';
 import { SubmitCV } from './pages/SubmitCV';
 import { Contact } from './pages/Contact';
+import { FindEmployee } from './pages/FindEmployee';
 import { PrivacyPolicy } from './pages/PrivacyPolicy';
 import { CookiePolicy } from './pages/CookiePolicy';
 import { Terms } from './pages/Terms';
@@ -55,7 +55,7 @@ const AppShell: React.FC = () => {
           <Route path="/services" element={<Services />} />
           <Route path="/services/care-homes" element={<CareRecruitment />} />
           <Route path="/services/healthcare" element={<HealthcareRecruitment />} />
-          <Route path="/services/corporate" element={<CorporateRecruitment />} />
+          <Route path="/services/corporate" element={<Navigate to="/services" replace />} />
           <Route path="/employer" element={<EmployerLanding />} />
           <Route path="/employers" element={<EmployerLanding />} />
           <Route path="/employer/login" element={<EmployerLogin />} />
@@ -70,6 +70,7 @@ const AppShell: React.FC = () => {
           <Route path="/opportunities/:id" element={<OpportunityDetail />} />
           <Route path="/submit-cv" element={<SubmitCV />} />
           <Route path="/contact" element={<Contact />} />
+          <Route path="/find-an-employee" element={<FindEmployee />} />
           <Route path="/login" element={<Login />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/signup" element={<SignUp />} />

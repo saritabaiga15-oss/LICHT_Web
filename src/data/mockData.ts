@@ -32,9 +32,7 @@ const str = (v: unknown) => (v === null || v === undefined ? '' : String(v));
 
 const SECTOR_IMAGES: Record<string, string> = {
   'care homes': '/assets/care_home_sector.jpg',
-  'supported living': '/assets/care_home_sector.jpg',
-  healthcare: '/assets/healthcare_sector.jpg',
-  corporate: '/assets/corporate_sector.jpg'
+  healthcare: '/assets/healthcare_sector.jpg'
 };
 
 /** Converts a backend Job entity into the null-safe Vacancy shape used by the job board. */
@@ -66,7 +64,7 @@ export function mapJobToVacancy(job: any): Vacancy {
 export const FREQUENTLY_ASKED_QUESTIONS = [
   {
     question: 'What recruitment services do you provide?',
-    answer: 'LICHT supports recruitment across care homes, healthcare, supported living, and corporate environments. The precise service scope is agreed for each requirement.'
+    answer: 'LICHT supports recruitment across care homes and healthcare providers. The precise service scope is agreed for each requirement.'
   },
   {
     question: 'How can an employer request support?',

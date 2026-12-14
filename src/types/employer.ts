@@ -1,4 +1,4 @@
-export type EmployerSector = 'Care homes' | 'Healthcare' | 'Supported living' | 'Corporate';
+export type EmployerSector = 'Care homes' | 'Healthcare';
 
 export interface ApplicantWorkHistory {
   role: string;

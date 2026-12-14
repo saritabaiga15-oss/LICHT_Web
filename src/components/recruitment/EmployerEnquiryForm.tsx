@@ -68,7 +68,7 @@ export const EmployerEnquiryForm: React.FC = () => {
     if (!formData.businessEmail.trim()) {
       newErrors.businessEmail = 'Business email address is required';
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.businessEmail)) {
-      newErrors.businessEmail = 'Please provide a valid corporate email format';
+      newErrors.businessEmail = 'Please provide a valid email address';
     }
     if (!formData.telephone.trim()) {
       newErrors.telephone = 'Please provide a contact telephone number';
@@ -117,7 +117,14 @@ export const EmployerEnquiryForm: React.FC = () => {
 
     try {
       setSubmitError(null);
-      const res = await submitEmployerStaffingForm(formData);
+      // The backend stores the contact as fullName/email and free text as message
+      const { contactPerson, businessEmail, additionalNotes, ...rest } = formData;
+      const res = await submitEmployerStaffingForm({
+        ...rest,
+        fullName: contactPerson.trim(),
+        email: businessEmail.trim(),
+        message: additionalNotes.trim()
+      });
       // Only the server-issued reference proves the enquiry was stored
       setSubmissionSuccess(res?.referenceCode || 'Submitted');
       setFormData(initialData);
@@ -172,7 +179,7 @@ export const EmployerEnquiryForm: React.FC = () => {
               id="organisationName"
               name="organisationName"
               className={`form-input ${errors.organisationName ? 'input-error' : ''}`}
-              placeholder="e.g. St. Jude Care Home Ltd / Apex Logistics"
+              placeholder="e.g. St. Jude Care Home Ltd"
               value={formData.organisationName}
               onChange={handleChange}
             />
@@ -256,7 +263,6 @@ export const EmployerEnquiryForm: React.FC = () => {
           >
             <option value="Care Homes">Care Homes</option>
             <option value="Healthcare">Healthcare Providers</option>
-            <option value="Corporate">Corporate / Commercial</option>
           </select>
         </div>
 
@@ -271,7 +277,7 @@ export const EmployerEnquiryForm: React.FC = () => {
               id="jobTitle"
               name="jobTitle"
               className={`form-input ${errors.jobTitle ? 'input-error' : ''}`}
-              placeholder="e.g. Senior Care Assistant / Office Admin"
+              placeholder="e.g. Senior Care Assistant / Staff Nurse"
               value={formData.jobTitle}
               onChange={handleChange}
             />
@@ -311,7 +317,7 @@ export const EmployerEnquiryForm: React.FC = () => {
               id="workLocation"
               name="workLocation"
               className={`form-input ${errors.workLocation ? 'input-error' : ''}`}
-              placeholder="e.g. Croydon / Manchester / Hybrid"
+              placeholder="e.g. Croydon / Manchester"
               value={formData.workLocation}
               onChange={handleChange}
             />

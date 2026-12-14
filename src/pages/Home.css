@@ -271,9 +271,9 @@
 
 .editorial-bento-grid {
   display: grid;
-  grid-template-columns: 1.15fr 1.25fr;
+  grid-template-columns: 1fr 1.1fr;
   gap: 64px;
-  align-items: flex-start;
+  align-items: center;
 }
 
 /* Left side */
@@ -296,14 +296,13 @@
   font-size: 1.05rem;
   line-height: 1.7;
   color: #475467;
-  margin-bottom: 36px;
   max-width: 520px;
 }
 
 .editorial-photo-box {
   border-radius: var(--radius-xl);
   overflow: hidden;
-  height: 280px;
+  height: 380px;
   position: relative;
   box-shadow: var(--shadow-card);
 }
@@ -327,94 +326,10 @@
   color: #204836;
 }
 
-/* Right side: Architectural Hairline Matrix */
+/* Right side: Photo */
 .editorial-bento-right {
   display: flex;
   flex-direction: column;
-}
-
-.bento-matrix {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  border: 1px solid #dcdfe4;
-  background-color: #ffffff;
-  border-radius: var(--radius-xl);
-  overflow: hidden;
-  box-shadow: var(--shadow-sm);
-}
-
-.bento-cell {
-  padding: 38px 30px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  min-height: 230px;
-  border-right: 1px solid #dcdfe4;
-  border-bottom: 1px solid #dcdfe4;
-  position: relative;
-  transition: background-color var(--transition-fast);
-}
-
-.bento-cell:nth-child(2n) {
-  border-right: none;
-}
-
-.bento-cell:nth-child(3),
-.bento-cell:nth-child(4) {
-  border-bottom: none;
-}
-
-.bento-cell:hover {
-  background-color: #fbfbf9;
-}
-
-.bento-cell-label {
-  font-size: 0.92rem;
-  color: #475467;
-  line-height: 1.5;
-  max-width: 200px;
-}
-
-.bento-cell-number {
-  font-family: var(--font-display);
-  font-size: clamp(2.4rem, 4vw, 3.4rem);
-  font-weight: 600;
-  color: var(--color-brand-navy);
-  letter-spacing: -0.03em;
-  align-self: flex-end;
-  line-height: 0.9;
-  margin-top: 18px;
-}
-
-/* High-Contrast Cell (Matching dark card in reference image) */
-.bento-cell--dark {
-  background: linear-gradient(145deg, #0e2b36 0%, #071c23 100%) !important;
-  color: #ffffff;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-}
-
-.bento-cell-quote {
-  font-size: 0.92rem;
-  color: #e2e8ec;
-  line-height: 1.55;
-  font-style: normal;
-}
-
-.bento-cell-cta {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--color-brand-gold, #a88538);
-  font-size: 0.88rem;
-  font-weight: 700;
-  text-decoration: none;
-  margin-top: 20px;
-}
-
-.bento-cell-cta:hover {
-  text-decoration: underline;
 }
 
 /* ===== 3. SPECIALIST UNDERSTANDING SECTION ===== */
@@ -464,7 +379,7 @@
 /* 3 Sector Feature Cards */
 .home-sectors-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 24px;
 }
 
@@ -695,7 +610,11 @@
 
   .editorial-bento-grid {
     grid-template-columns: minmax(0, 1fr);
-    gap: 48px;
+    gap: 36px;
+  }
+
+  .editorial-photo-box {
+    height: 300px;
   }
 
   .home-specialist__header {
@@ -724,21 +643,5 @@
 
   .home-navy-banner__right {
     align-items: flex-start;
-  }
-}
-
-@media (max-width: 640px) {
-  .bento-matrix {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .bento-cell,
-  .bento-cell:nth-child(3) {
-    border-right: none;
-    border-bottom: 1px solid #dcdfe4;
-  }
-
-  .bento-cell:last-child {
-    border-bottom: none;
   }
 }

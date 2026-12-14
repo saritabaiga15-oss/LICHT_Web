@@ -336,7 +336,6 @@ export const CandidateCVForm: React.FC = () => {
           >
             <option value="Care Homes">Care Homes (Care Assistant, Senior, Support Worker)</option>
             <option value="Healthcare">Healthcare Providers (Clinical & Support Staff)</option>
-            <option value="Corporate">Corporate (Admin, Customer Service, Operations)</option>
           </select>
         </div>
 

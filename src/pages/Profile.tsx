@@ -355,12 +355,6 @@ export const Profile: React.FC = () => {
               >
                 <Edit3 size={14} /> Edit Profile
               </button>
-              <Link to="/employer" className="btn-pill-outline profile-employer-chip-btn" title="Employer hiring & talent sourcing">
-                <Building2 size={14} /> Look for an employee
-              </Link>
-              <Link to="/opportunities" className="btn-pill-green profile-action-btn">
-                Browse Vacancies ↗
-              </Link>
               <button 
                 type="button" 
                 onClick={handleLogout}
@@ -465,7 +459,7 @@ export const Profile: React.FC = () => {
                 <div>
                   <h2 className="pane-title">Companies & Opportunities You Have Applied To</h2>
                   <p className="pane-desc">
-                    Real-time status updates from UK healthcare trusts, residential care homes, and supported living providers.
+                    Real-time status updates from UK care homes and healthcare providers.
                   </p>
                 </div>
                 <Link to="/opportunities" className="btn-pill-outline pane-cta">

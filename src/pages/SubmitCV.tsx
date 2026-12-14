@@ -18,7 +18,7 @@ export const SubmitCV: React.FC = () => {
             <span className="hero-text-gold">Upcoming Opportunities</span>
           </h1>
           <p className="submit-cv-hero-lead">
-            Upload your credentials to be considered by LICHT Recruitment Services Limited for relevant vacancies across UK care homes, healthcare units, and corporate partners.
+            Upload your credentials to be considered by LICHT Recruitment Services Limited for relevant vacancies across UK care homes and healthcare providers.
           </p>
         </div>
       </section>

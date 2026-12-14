@@ -1428,9 +1428,7 @@ export const AdminPortal: React.FC = () => {
                       >
                         <option value="All">All Sectors</option>
                         <option value="Care homes">Care homes</option>
-                        <option value="Healthcare">Healthcare</option>
-                        <option value="Supported living">Supported living</option>
-                        <option value="Corporate">Corporate</option>
+                        <option value="Healthcare">Healthcare providers</option>
                       </select>
                     </div>
 

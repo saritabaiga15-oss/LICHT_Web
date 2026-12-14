@@ -4,6 +4,9 @@ import { Menu, X, Building2 } from 'lucide-react';
 import { BrandLogo } from '../common/BrandLogo';
 import { useAuth } from '../../context/AuthContext';
 import { useEmployer } from '../../context/EmployerContext';
+
+// The header's "Employers / Post Job" button is hidden for now
+const SHOW_EMPLOYER_NAV_BUTTON = false;
 import './Navbar.css';
 
 export const Navbar: React.FC = () => {
@@ -33,6 +36,7 @@ export const Navbar: React.FC = () => {
     location.pathname.startsWith('/employers');
   const isAboutActive = location.pathname.startsWith('/about');
   const isContactActive = location.pathname.startsWith('/contact');
+  const isFindEmployeeActive = location.pathname.startsWith('/find-an-employee');
 
   return (
     <header className="site-header" role="banner">
@@ -55,6 +59,14 @@ export const Navbar: React.FC = () => {
             </li>
             <li>
               <NavLink 
+                to="/about" 
+                className={({ isActive }) => `nav-item ${isActive || isAboutActive ? 'nav-item--active' : ''}`}
+              >
+                About
+              </NavLink>
+            </li>
+            <li>
+              <NavLink 
                 to="/opportunities" 
                 className={`nav-item ${isFindAJobActive ? 'nav-item--active' : ''}`}
               >
@@ -63,10 +75,10 @@ export const Navbar: React.FC = () => {
             </li>
             <li>
               <NavLink 
-                to="/about" 
-                className={({ isActive }) => `nav-item ${isActive || isAboutActive ? 'nav-item--active' : ''}`}
+                to="/find-an-employee" 
+                className={({ isActive }) => `nav-item ${isActive || isFindEmployeeActive ? 'nav-item--active' : ''}`}
               >
-                About
+                Find an employee
               </NavLink>
             </li>
             <li>
@@ -82,15 +94,17 @@ export const Navbar: React.FC = () => {
 
         {/* Header Right Action */}
         <div className="site-header__actions">
-          {/* Employers / Post Job Button */}
-          <Link 
-            to={isEmployerAuthenticated ? "/employer" : "/employer/login"} 
-            className={`btn-navbar-employer ${isEmployersActive ? 'btn-navbar-employer--active' : ''}`}
-            title="Post a job or hire healthcare staff"
-          >
-            <Building2 size={15} />
-            <span>Employers / Post Job</span>
-          </Link>
+          {/* Employers / Post Job Button (hidden for now; set SHOW_EMPLOYER_NAV_BUTTON to true to bring it back) */}
+          {SHOW_EMPLOYER_NAV_BUTTON && (
+            <Link 
+              to={isEmployerAuthenticated ? "/employer" : "/employer/login"} 
+              className={`btn-navbar-employer ${isEmployersActive ? 'btn-navbar-employer--active' : ''}`}
+              title="Post a job or hire healthcare staff"
+            >
+              <Building2 size={15} />
+              <span>Employers / Post Job</span>
+            </Link>
+          )}
 
           {isEmployerAuthenticated && employer ? (
             <Link to="/employer" className="header-profile-pill header-profile-pill--employer" title="View Employer Portal">
@@ -151,8 +165,11 @@ export const Navbar: React.FC = () => {
               <Link to="/about" className={`mobile-nav-link ${isAboutActive ? 'active' : ''}`}>
                 <span>About LICHT</span>
               </Link>
+              <Link to="/find-an-employee" className={`mobile-nav-link ${isFindEmployeeActive ? 'active' : ''}`}>
+                <span>Find an employee</span>
+              </Link>
               <Link to="/contact" className={`mobile-nav-link ${isContactActive ? 'active' : ''}`}>
-                <span>Contact & Placement Desk</span>
+                <span>Contact us</span>
               </Link>
 
               <div className="mobile-drawer__cta">

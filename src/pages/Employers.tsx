@@ -256,9 +256,7 @@ export const Employers: React.FC = () => {
                         onChange={(e) => setFormData({ ...formData, sector: e.target.value })}
                       >
                         <option value="Care homes">Care homes</option>
-                        <option value="Healthcare">Healthcare</option>
-                        <option value="Supported living">Supported living</option>
-                        <option value="Corporate">Corporate organisations</option>
+                        <option value="Healthcare">Healthcare providers</option>
                       </select>
                     </div>
 

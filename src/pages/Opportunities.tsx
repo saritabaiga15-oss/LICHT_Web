@@ -127,7 +127,7 @@ export const Opportunities: React.FC = () => {
             Find work that feels right.
           </h1>
           <p className="opportunities-hero__subtitle">
-            Explore opportunities in care, healthcare, supported living and business support. Your next chapter starts with you.
+            Explore opportunities with care homes and healthcare providers. Your next chapter starts with you.
           </p>
 
           {/* Search Bar */}
@@ -206,14 +206,14 @@ export const Opportunities: React.FC = () => {
             <div className="filter-group">
               <h4 className="filter-group-title">Sector</h4>
               <div className="filter-checkbox-list">
-                {['Care homes', 'Healthcare', 'Supported living', 'Corporate'].map((sector) => (
+                {['Care homes', 'Healthcare'].map((sector) => (
                   <label key={sector} className="filter-checkbox-item">
                     <input 
                       type="checkbox"
                       checked={selectedSectors.includes(sector)}
                       onChange={() => handleSectorChange(sector)}
                     />
-                    <span>{sector}</span>
+                    <span>{sector === 'Healthcare' ? 'Healthcare providers' : sector}</span>
                   </label>
                 ))}
               </div>

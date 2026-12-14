@@ -36,7 +36,7 @@ export const Services: React.FC = () => {
                 An understanding of your world.
               </h2>
               <p className="services-focus-desc">
-                We bring a considered approach to every brief, from an individual care role to an essential business appointment.
+                We bring a considered approach to every brief, from an individual care role to a specialist clinical appointment.
               </p>
               <div className="services-focus-photo-wrap">
                 <img 
@@ -47,7 +47,7 @@ export const Services: React.FC = () => {
               </div>
             </div>
 
-            {/* Right Column: 4 Sectors Interactive List */}
+            {/* Right Column: 2 Sectors Interactive List */}
             <div className="services-focus-right">
               <Link to="/services/care-homes" className="sector-row-card">
                 <div className="sector-row-card__num">01</div>
@@ -81,37 +81,6 @@ export const Services: React.FC = () => {
                 </div>
               </Link>
 
-              <Link to="/opportunities" className="sector-row-card">
-                <div className="sector-row-card__num">03</div>
-                <div className="sector-row-card__main">
-                  <div className="sector-row-card__header">
-                    <h3 className="sector-row-card__title">Supported living</h3>
-                    <span className="arrow-up-right sector-row-arrow">↗</span>
-                  </div>
-                  <p className="sector-row-card__desc">
-                    Thoughtful matching around independence and individual needs.
-                  </p>
-                  <div className="sector-row-card__tags">
-                    Support workers · Team leaders · Service support
-                  </div>
-                </div>
-              </Link>
-
-              <Link to="/services/corporate" className="sector-row-card">
-                <div className="sector-row-card__num">04</div>
-                <div className="sector-row-card__main">
-                  <div className="sector-row-card__header">
-                    <h3 className="sector-row-card__title">Corporate organisations</h3>
-                    <span className="arrow-up-right sector-row-arrow">↗</span>
-                  </div>
-                  <p className="sector-row-card__desc">
-                    Practical recruitment for the teams behind your business.
-                  </p>
-                  <div className="sector-row-card__tags">
-                    Administration · Reception · Operations · Business support
-                  </div>
-                </div>
-              </Link>
             </div>
           </div>
         </div>

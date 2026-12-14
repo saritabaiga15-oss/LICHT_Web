@@ -85,7 +85,7 @@ export const EmployerLanding: React.FC = () => {
 
   // New Job Form State
   const [jobTitle, setJobTitle] = useState('');
-  const [jobSector, setJobSector] = useState<'Care homes' | 'Healthcare' | 'Supported living' | 'Corporate'>('Care homes');
+  const [jobSector, setJobSector] = useState<'Care homes' | 'Healthcare'>('Care homes');
   const [jobLocation, setJobLocation] = useState('London (Kensington & Chelsea)');
   const [jobContract, setJobContract] = useState<'Permanent' | 'Temporary cover' | 'Full-time' | 'Night shifts' | 'Block booking'>('Permanent');
   const [jobPayRate, setJobPayRate] = useState('£16.00 – £17.50 / hr');
@@ -551,9 +551,7 @@ export const EmployerLanding: React.FC = () => {
                   >
                     <option value="all">All Sectors</option>
                     <option value="Care homes">Care Homes</option>
-                    <option value="Healthcare">Healthcare / NHS</option>
-                    <option value="Supported living">Supported Living</option>
-                    <option value="Corporate">Corporate / Management</option>
+                    <option value="Healthcare">Healthcare providers</option>
                   </select>
 
                   <select
@@ -693,9 +691,7 @@ export const EmployerLanding: React.FC = () => {
                         onChange={(e) => setJobSector(e.target.value as any)}
                       >
                         <option value="Care homes">Care homes</option>
-                        <option value="Healthcare">Healthcare & Clinical</option>
-                        <option value="Supported living">Supported living</option>
-                        <option value="Corporate">Corporate / Management</option>
+                        <option value="Healthcare">Healthcare providers</option>
                       </select>
                     </div>
 
@@ -1369,9 +1365,7 @@ export const EmployerLanding: React.FC = () => {
               >
                 <option value="all">All Sectors</option>
                 <option value="Care homes">Care Homes</option>
-                <option value="Healthcare">Healthcare / Clinical</option>
-                <option value="Supported living">Supported Living</option>
-                <option value="Corporate">Corporate / Management</option>
+                <option value="Healthcare">Healthcare providers</option>
               </select>
 
               <select

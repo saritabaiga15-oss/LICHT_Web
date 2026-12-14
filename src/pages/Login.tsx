@@ -78,7 +78,7 @@ export const Login: React.FC = () => {
           </h1>
 
           <p className="auth-intro-desc">
-            Sign in to track real-time applications across NHS trusts, care homes, and supported living providers. Manage your saved CV and update your shift availability with LICHT.
+            Sign in to track real-time applications across care homes and healthcare providers. Manage your saved CV and update your shift availability with LICHT.
           </p>
           </div>
 

@@ -506,9 +506,7 @@ export const EmployerLogin: React.FC<EmployerLoginProps> = ({ initialTab = 'sign
                           onChange={(e) => setRegPrimarySector(e.target.value as EmployerSector)}
                         >
                           <option value="Care homes">Care Homes & Nursing Units</option>
-                          <option value="Healthcare">Healthcare & Private Clinics</option>
-                          <option value="Supported living">Supported Living & Complex Care</option>
-                          <option value="Corporate">Corporate & Occupational Health</option>
+                          <option value="Healthcare">Healthcare providers</option>
                         </select>
                       </div>
                     </div>
@@ -523,9 +521,7 @@ export const EmployerLogin: React.FC<EmployerLoginProps> = ({ initialTab = 'sign
                       >
                         <option value="Specialist Dementia & Residential Nursing Home">Specialist Dementia & Residential Nursing Home</option>
                         <option value="Acute Hospital & Surgical Facility">Acute Hospital & Surgical Facility</option>
-                        <option value="Supported Living & Learning Disability Centre">Supported Living & Learning Disability Centre</option>
                         <option value="NHS Healthcare Trust / Clinic">NHS Healthcare Trust / Clinic</option>
-                        <option value="Domiciliary Care Agency">Domiciliary Care Agency</option>
                         <option value="Palliative & Hospice Care Centre">Palliative & Hospice Care Centre</option>
                       </select>
                     </div>

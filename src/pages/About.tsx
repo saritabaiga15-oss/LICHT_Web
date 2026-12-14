@@ -38,7 +38,7 @@ export const About: React.FC = () => {
     },
     {
       title: 'Candidate Dignity',
-      description: 'We recognize that healthcare and corporate careers represent livelihood and purpose, ensuring respectful evaluation and feedback.'
+      description: 'We recognize that care and healthcare careers represent livelihood and purpose, ensuring respectful evaluation and feedback.'
     },
     {
       title: 'Client Understanding',
@@ -60,7 +60,7 @@ export const About: React.FC = () => {
             <span className="hero-text-gold">People-Focused Approach</span>
           </h1>
           <p className="about-hero-lead">
-            LICHT Recruitment Services Limited supports recruitment needs across care homes, healthcare, and corporate environments throughout the United Kingdom.
+            LICHT Recruitment Services Limited supports recruitment needs across care homes and healthcare providers throughout the United Kingdom.
           </p>
         </div>
       </section>
@@ -89,7 +89,7 @@ export const About: React.FC = () => {
             <div className="intro-image-wrapper">
               <img 
                 src="/assets/hero_recruitment.jpg" 
-                alt="LICHT Corporate Recruitment Consultation" 
+                alt="LICHT recruitment consultation" 
                 className="intro-image"
               />
               <div className="intro-floating-stat">
@@ -125,7 +125,7 @@ export const About: React.FC = () => {
             <span className="mv-label">OUR VISION</span>
             <h3>Trusted Long-Term Partnerships</h3>
             <p>
-              To build trusted recruitment relationships across care homes, healthcare, and corporate business by maintaining a consistent focus on professionalism, reliability, and human potential.
+              To build trusted recruitment relationships across care homes and healthcare providers by maintaining a consistent focus on professionalism, reliability, and human potential.
             </p>
           </div>
         </div>
