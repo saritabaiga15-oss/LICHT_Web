@@ -3,6 +3,39 @@ import react from '@vitejs/plugin-react'
 
 declare const process: any;
 
+const kingschatDevCallbackPlugin = () => ({
+  name: 'kingschat-dev-callback',
+  configureServer(server: any) {
+    server.middlewares.use((req: any, res: any, next: any) => {
+      const url = req.url || '';
+      const contentType = String(req.headers['content-type'] || '');
+      if (
+        req.method === 'POST' &&
+        (url === '/' || url.indexOf('/kingschat/callback') === 0) &&
+        contentType.indexOf('application/x-www-form-urlencoded') !== -1
+      ) {
+        let body = '';
+        req.on('data', (chunk: any) => {
+          body += chunk.toString('utf8');
+        });
+        req.on('end', () => {
+          const params = new URLSearchParams(body);
+          const code = params.get('code') || '';
+          const origin = params.get('origin') || '';
+          res.statusCode = 303;
+          res.setHeader(
+            'Location',
+            `/kingschat/callback#code=${encodeURIComponent(code)}&origin=${encodeURIComponent(origin)}`
+          );
+          res.end();
+        });
+        return;
+      }
+      next();
+    });
+  }
+});
+
 export default defineConfig(({ command, mode }) => {
   if (command === 'build') {
     // A production build must know where the live API is; otherwise it would silently call localhost
@@ -19,6 +52,6 @@ export default defineConfig(({ command, mode }) => {
   }
 
   return {
-    plugins: [react()],
+    plugins: [react(), kingschatDevCallbackPlugin()],
   }
 })

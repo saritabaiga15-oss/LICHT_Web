@@ -24,6 +24,7 @@ import {
 import { useEmployer } from '../context/EmployerContext';
 import { uploadEmployerDocument } from '../services/api';
 import { EmployerSector, EmployerUploadedDoc } from '../types/employer';
+import { KingsChatButton } from '../components/common/KingsChatButton';
 import './EmployerLogin.css';
 
 interface EmployerLoginProps {
@@ -415,6 +416,9 @@ export const EmployerLogin: React.FC<EmployerLoginProps> = ({ initialTab = 'sign
                     <ArrowRight size={16} />
                   </button>
                 </form>
+
+                <div className="kc-oauth-divider"><span>or</span></div>
+                <KingsChatButton role="employer" returnTo="/employer" label="Sign in with KingsChat" />
 
                 <div className="emp-card-footer">
                   <p>

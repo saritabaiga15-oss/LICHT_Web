@@ -1,3 +1,27 @@
 {
-  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+  "rewrites": [
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "header",
+          "key": "content-type",
+          "value": ".*application/x-www-form-urlencoded.*"
+        }
+      ],
+      "destination": "/api/kingschat-callback"
+    },
+    {
+      "source": "/kingschat/callback",
+      "has": [
+        {
+          "type": "header",
+          "key": "content-type",
+          "value": ".*application/x-www-form-urlencoded.*"
+        }
+      ],
+      "destination": "/api/kingschat-callback"
+    },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
 }

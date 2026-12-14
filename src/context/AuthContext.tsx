@@ -159,6 +159,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  const completeExternalCandidateSession = async (token: string, rawUser: any): Promise<ActionResult> => {
+    try {
+      setToken('candidate', token, true);
+      const apps = await fetchCandidateApplications().catch(() => []);
+      setUser(mapCandidate(rawUser, arr<any>(apps).map(mapApplication)));
+      return { success: true };
+    } catch (err) {
+      setToken('candidate', null);
+      return { success: false, message: errorMessage(err, 'Could not initialise your session.') };
+    }
+  };
+
   const signup = async (profileData: Partial<UserProfile> & { password: string }): Promise<ActionResult> => {
     try {
       // Only send what the candidate actually entered; never invent placeholder details
@@ -263,6 +275,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isAuthenticated: !!user,
         isLoading,
         login,
+        completeExternalCandidateSession,
         signup,
         logout,
         refreshProfile,

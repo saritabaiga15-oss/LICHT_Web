@@ -59,9 +59,11 @@ function authHeader(role: Role): Record<string, string> {
 
 export class ApiError extends Error {
   status: number;
-  constructor(message: string, status: number) {
+  data?: any;
+  constructor(message: string, status: number, data?: any) {
     super(message);
     this.status = status;
+    this.data = data;
   }
 }
 
@@ -69,7 +71,7 @@ async function handleResponse(res: Response) {
   const json = await res.json().catch(() => null);
   if (!res.ok) {
     const errorMsg = json?.message || `Request failed with status ${res.status}`;
-    throw new ApiError(errorMsg, res.status);
+    throw new ApiError(errorMsg, res.status, json?.data);
   }
   return json;
 }
@@ -371,7 +373,55 @@ export async function fetchAdminEnquiries(type?: string) {
 }
 
 export async function downloadAdminEnquiryCv(enquiryId: string | number, fileName?: string) {
-  return downloadFile('admin', `/admin/enquiries/${enquiryId}/cv`, fileName);
+  return downloadFile('admin', `/admin/enquiries/${encodeURIComponent(String(enquiryId))}/cv`, fileName);
+}
+
+export async function fetchAdminDashboard() {
+  return request('admin', '/admin/dashboard');
+}
+
+export async function updateAdminEnquiry(enquiryId: string | number, payload: { status?: string; adminNotes?: string }) {
+  return unwrap(
+    await request('admin', `/admin/enquiries/${encodeURIComponent(String(enquiryId))}`, {
+      method: 'PATCH',
+      body: json(payload)
+    })
+  );
+}
+
+export async function updateAdminApplicationRemarks(applicationId: string | number, adminRemarks: string) {
+  return unwrap(
+    await request('admin', `/admin/applications/${encodeURIComponent(String(applicationId))}/remarks`, {
+      method: 'PATCH',
+      body: json({ adminRemarks })
+    })
+  );
+}
+
+export async function createAdminJob(job: Record<string, unknown>) {
+  return unwrap(await request('admin', '/admin/jobs', { method: 'POST', body: json(job) }));
+}
+
+export async function updateAdminJob(jobId: string | number, job: Record<string, unknown>) {
+  return unwrap(
+    await request('admin', `/admin/jobs/${encodeURIComponent(String(jobId))}`, {
+      method: 'PUT',
+      body: json(job)
+    })
+  );
+}
+
+export async function updateAdminJobStatus(jobId: string | number, status: 'Active' | 'Paused' | 'Filled') {
+  return unwrap(
+    await request('admin', `/admin/jobs/${encodeURIComponent(String(jobId))}/status`, {
+      method: 'PATCH',
+      body: json({ status })
+    })
+  );
+}
+
+export async function deleteAdminJob(jobId: string | number) {
+  return request('admin', `/admin/jobs/${encodeURIComponent(String(jobId))}`, { method: 'DELETE' });
 }
 
 
@@ -425,4 +475,84 @@ export async function resetPasswordWithOtp(
     method: 'POST',
     body: json({ email, otp, newPassword })
   });
+}
+
+// -------------------------------------------------------------
+// 7. KINGSCHAT OAUTH LOGIN INTEGRATION
+// -------------------------------------------------------------
+const KC_STATE_KEY = 'licht_kc_oauth_state';
+export const KINGSCHAT_CLIENT_ID =
+  (import.meta as any).env?.VITE_KINGSCHAT_CLIENT_ID || '3c807cd0-2ea4-46f2-968c-5f6e111a00a5';
+
+export interface KingsChatState {
+  nonce: string;
+  role: 'candidate' | 'employer';
+  returnTo: string;
+}
+
+export function startKingsChatLogin(
+  role: 'candidate' | 'employer' = 'candidate',
+  returnTo = role === 'employer' ? '/employer' : '/profile'
+) {
+  const nonce =
+    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? `licht_kc_${crypto.randomUUID()}`
+      : `licht_kc_${Math.random().toString(36).slice(2)}_${Date.now()}`;
+
+  try {
+    sessionStorage.setItem(KC_STATE_KEY, JSON.stringify({ nonce, role, returnTo, ts: Date.now() }));
+  } catch {
+    // storage unavailable
+  }
+
+  const authUrl = new URL('https://accounts.kingschat.online/log-in');
+  authUrl.searchParams.set('clientId', KINGSCHAT_CLIENT_ID);
+  authUrl.searchParams.set('origin', nonce);
+  window.location.assign(authUrl.toString());
+}
+
+export function consumeKingsChatState(returnedOrigin: string | null): { valid: boolean; state: KingsChatState | null } {
+  try {
+    const raw = sessionStorage.getItem(KC_STATE_KEY);
+    sessionStorage.removeItem(KC_STATE_KEY);
+    if (!raw) {
+      return { valid: false, state: null };
+    }
+    const parsed = JSON.parse(raw) as KingsChatState & { ts?: number };
+    const notExpired = !parsed.ts || Date.now() - parsed.ts < 15 * 60 * 1000;
+    const nonceMatches = Boolean(returnedOrigin && parsed.nonce && returnedOrigin === parsed.nonce);
+    return {
+      valid: notExpired && nonceMatches,
+      state: {
+        nonce: parsed.nonce,
+        role: parsed.role === 'employer' ? 'employer' : 'candidate',
+        returnTo: parsed.returnTo || (parsed.role === 'employer' ? '/employer' : '/profile')
+      }
+    };
+  } catch {
+    return { valid: false, state: null };
+  }
+}
+
+export async function kingsChatLoginApi(payload: { code: string; role: 'candidate' | 'employer' }) {
+  return unwrap(
+    await request(null, '/auth/kingschat/login', {
+      method: 'POST',
+      body: json(payload)
+    })
+  );
+}
+
+export async function kingsChatCompleteApi(payload: {
+  setupToken: string;
+  email: string;
+  fullName?: string;
+  phone?: string;
+}) {
+  return unwrap(
+    await request(null, '/auth/kingschat/complete', {
+      method: 'POST',
+      body: json(payload)
+    })
+  );
 }

@@ -349,7 +349,7 @@ export const EmployerLanding: React.FC = () => {
               onClick={() => setActivePortalTab('sourcing')}
             >
               <Users size={16} />
-              <span className="tab-label-full">Look for an Employee / Talent Pool ({talentPool.length})</span>
+              <span className="tab-label-full">Discover Skilled Professionals / Talent Pool ({talentPool.length})</span>
               <span className="tab-label-short">Talent Pool ({talentPool.length})</span>
             </button>
             <button
@@ -523,7 +523,7 @@ export const EmployerLanding: React.FC = () => {
             <div className="emp-tab-content">
               <div className="emp-section-heading-row">
                 <div>
-                  <h2 className="emp-section-title">Look for an Employee • Talent Pool</h2>
+                  <h2 className="emp-section-title">Discover Skilled Professionals • Talent Pool</h2>
                   <p className="emp-section-sub">
                     Direct access to vetted healthcare professionals with verified DBS on the Update Service.
                   </p>
@@ -1246,7 +1246,7 @@ export const EmployerLanding: React.FC = () => {
 
             <div className="emp-hero-cta-group">
               <a href="#look-for-employee" className="btn-pill-green emp-hero-btn">
-                <Users size={16} /> Look for an Employee ↗
+                <Users size={16} /> Discover Skilled Professionals ↗
               </a>
               <a href="#post-a-job" className="btn-pill-outline emp-hero-btn">
                 <Briefcase size={16} /> Post a Vacancy
@@ -1337,7 +1337,7 @@ export const EmployerLanding: React.FC = () => {
           <div className="emp-sourcing-header">
             <div className="emp-eyebrow">Smart Sourcing & Talent Pool</div>
             <h2 className="emp-section-heading">
-              Look for an employee in our verified candidate network.
+              Discover skilled professionals in our verified candidate network.
             </h2>
             <p className="emp-section-description">
               Browse pre-screened nurses, healthcare assistants, and specialist support workers available for immediate deployment across London and the UK.

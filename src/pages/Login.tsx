@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { BrandLogo } from '../components/common/BrandLogo';
+import { KingsChatButton } from '../components/common/KingsChatButton';
 import './Login.css';
 
 export const Login: React.FC = () => {
@@ -202,6 +203,9 @@ export const Login: React.FC = () => {
               {isLoading ? 'Signing in...' : 'Sign in to profile'} <ArrowRight size={18} />
             </button>
           </form>
+
+          <div className="kc-oauth-divider"><span>or</span></div>
+          <KingsChatButton role="candidate" returnTo={from} label="Sign in with KingsChat" />
 
           <div className="auth-switch-box">
             <span>New to LICHT Recruitment?</span>

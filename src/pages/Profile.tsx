@@ -395,7 +395,7 @@ export const Profile: React.FC = () => {
               <span>Healthcare Provider & Employer Portal</span>
             </div>
             <h2 className="profile-emp-title">
-              Looking to hire qualified staff? Look for an employee
+              Looking to hire qualified staff? Discover skilled professionals
             </h2>
             <p className="profile-emp-desc">
               Access pre-screened nurses, healthcare assistants, and support workers with verified Enhanced DBS, or sign in to your dedicated Employer Portal.
@@ -403,7 +403,7 @@ export const Profile: React.FC = () => {
           </div>
           <div className="profile-emp-banner-actions">
             <Link to="/employer" className="btn-pill-green profile-emp-cta">
-              Look for an employee ↗
+              Discover Skilled Professionals ↗
             </Link>
             <Link to="/employer/login" className="profile-emp-sublink">
               Employer Sign In →

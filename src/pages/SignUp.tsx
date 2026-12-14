@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { ExperienceItem, ExperienceLevel, EducationItem } from '../types/auth';
+import { KingsChatButton } from '../components/common/KingsChatButton';
 import './SignUp.css';
 
 export const SignUp: React.FC = () => {
@@ -322,6 +323,9 @@ export const SignUp: React.FC = () => {
                   Provide your primary contact details for interview coordination and registration with LICHT.
                 </p>
               </div>
+
+              <KingsChatButton role="candidate" returnTo="/profile" label="Continue with KingsChat" />
+              <div className="kc-oauth-divider"><span>or register with email</span></div>
 
               <div className="form-grid-2">
                 <div className="form-field">

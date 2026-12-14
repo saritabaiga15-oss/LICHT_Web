@@ -28,10 +28,10 @@ export const Home: React.FC = () => {
 
             <div className="home-hero__actions">
               <Link to="/employers" className="btn-pill-green">
-                I'm looking for staff <span className="arrow-up-right">↗</span>
+                Find the Right Talent <span className="arrow-up-right">↗</span>
               </Link>
               <Link to="/opportunities" className="btn-pill-outline">
-                I'm looking for work <span className="arrow-up-right">↗</span>
+                Join Our Talent Network <span className="arrow-up-right">↗</span>
               </Link>
             </div>
           </div>

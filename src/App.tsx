@@ -22,6 +22,7 @@ import { NotFound } from './pages/NotFound';
 import { Login } from './pages/Login';
 import { ForgotPassword } from './pages/ForgotPassword';
 import { SignUp } from './pages/SignUp';
+import { KingsChatCallback } from './pages/KingsChatCallback';
 import { Profile } from './pages/Profile';
 import { EmployerLanding } from './pages/EmployerLanding';
 import { EmployerLogin } from './pages/EmployerLogin';
@@ -40,6 +41,18 @@ const ScrollToTop: React.FC = () => {
   return null;
 };
 
+const RootRoute: React.FC = () => {
+  const { search, hash } = useLocation();
+  const q = new URLSearchParams(search);
+  const h = new URLSearchParams(hash.replace(/^#/, ''));
+  const hasCode = Boolean(q.get('code') || h.get('code'));
+  const origin = q.get('origin') || h.get('origin') || '';
+  if (hasCode && origin.startsWith('licht_kc_')) {
+    return <KingsChatCallback />;
+  }
+  return <Home />;
+};
+
 const AppShell: React.FC = () => {
   const { pathname } = useLocation();
   const isAdmin = pathname.startsWith('/admin');
@@ -50,7 +63,7 @@ const AppShell: React.FC = () => {
       <main id="main-content" tabIndex={-1}>
         <ErrorBoundary resetKey={pathname}>
         <Routes>
-          <Route path="/" element={<Home />} />
+          <Route path="/" element={<RootRoute />} />
           <Route path="/about" element={<About />} />
           <Route path="/services" element={<Services />} />
           <Route path="/services/care-homes" element={<CareRecruitment />} />
@@ -72,6 +85,7 @@ const AppShell: React.FC = () => {
           <Route path="/contact" element={<Contact />} />
           <Route path="/find-an-employee" element={<FindEmployee />} />
           <Route path="/login" element={<Login />} />
+          <Route path="/kingschat/callback" element={<KingsChatCallback />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/signup" element={<SignUp />} />
           <Route path="/profile" element={<Profile />} />

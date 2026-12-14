@@ -29,7 +29,12 @@ import {
   Sparkles,
   UserCheck,
   Check,
-  ArrowRight
+  ArrowRight,
+  LayoutDashboard,
+  Plus,
+  Edit3,
+  Trash2,
+  MessageSquare
 } from 'lucide-react';
 import { mapEmployer, mapDocument } from '../context/EmployerContext';
 import { EmployerAccount, EmployerJobListing } from '../types/employer';
@@ -46,6 +51,12 @@ import {
   fetchAdminJobs,
   fetchAdminApplications,
   updateAdminApplicationStatus,
+  updateAdminApplicationRemarks,
+  updateAdminEnquiry,
+  createAdminJob,
+  updateAdminJob,
+  updateAdminJobStatus,
+  deleteAdminJob,
   updateCandidateCompliance,
   approveAdminEmployer,
   rejectAdminEmployer,
@@ -58,8 +69,8 @@ import './AdminPortal.css';
 
 // Admin portal types
 
-type AdminPortalRole = 'employers' | 'jobseekers';
-type EmployerView = 'pending' | 'verified' | 'rejected' | 'jobs' | 'enquiries' | 'all';
+type AdminSection = 'dashboard' | 'jobseekers' | 'employers' | 'jobs' | 'contacts';
+type EmployerView = 'employer_enquiries' | 'pending' | 'verified' | 'rejected' | 'all';
 type JobSeekerView = 'candidates' | 'applications' | 'compliance';
 
 interface AdminCandidate {
@@ -103,9 +114,34 @@ interface AdminApplication {
   sector: string;
   location: string;
   appliedDate: string;
-  status: 'Application Received' | 'Under Review' | 'Shortlisted' | 'Interview Scheduled' | 'Offer Extended' | 'Placed' | 'Declined';
+  status:
+    | 'New'
+    | 'Under Review'
+    | 'Shortlisted'
+    | 'Interview'
+    | 'Selected'
+    | 'Rejected'
+    | 'Application Received'
+    | 'Interview Scheduled'
+    | 'Offer Extended'
+    | 'Placed'
+    | 'Declined';
   cvFileName: string;
   candidateNote?: string;
+  adminRemarks?: string;
+}
+
+interface AdminJobRecord extends EmployerJobListing {
+  code?: string;
+  companyName?: string;
+  type?: string;
+  shift?: string;
+  workingPattern?: string;
+  summary?: string;
+  roleMeaning?: string;
+  whatRoleInvolves?: string[];
+  whatYouBring?: string[];
+  beforeYouApply?: string;
 }
 
 const str = (v: unknown) => (v === null || v === undefined ? '' : String(v));
@@ -159,10 +195,46 @@ const mapAdminApplication = (a: any): AdminApplication => ({
   sector: str(a.sector),
   location: str(a.location),
   appliedDate: fmtDate(str(a.appliedDate)),
-  status: (str(a.status) || 'Application Received') as AdminApplication['status'],
+  status: (str(a.status) || 'New') as AdminApplication['status'],
   cvFileName: str(a.cvUsed),
-  candidateNote: str(a.notes) || undefined
+  candidateNote: str(a.notes) || undefined,
+  adminRemarks: str(a.adminRemarks)
 });
+
+interface JobFormState {
+  id?: string;
+  title: string;
+  sector: string;
+  companyName: string;
+  location: string;
+  contract: string;
+  workingPattern: string;
+  pay: string;
+  summary: string;
+  roleMeaning: string;
+  whatRoleInvolvesText: string;
+  whatYouBringText: string;
+  beforeYouApply: string;
+  status: 'Active' | 'Paused' | 'Filled';
+  urgentCover: boolean;
+}
+
+const emptyJobForm: JobFormState = {
+  title: '',
+  sector: 'Care homes',
+  companyName: 'LICHT Recruitment Partner',
+  location: '',
+  contract: 'Permanent',
+  workingPattern: 'Full-time',
+  pay: '',
+  summary: '',
+  roleMeaning: '',
+  whatRoleInvolvesText: '',
+  whatYouBringText: '',
+  beforeYouApply: '',
+  status: 'Active',
+  urgentCover: false
+};
 
 export const AdminPortal: React.FC = () => {
   // Admin auth state (token is kept in sessionStorage, so a refresh keeps the session)
@@ -173,21 +245,31 @@ export const AdminPortal: React.FC = () => {
   const [loginError, setLoginError] = useState('');
   const [isLoggingIn, setIsLoggingIn] = useState(false);
 
-  // Top level role switcher: 'employers' | 'jobseekers'
-  const [activeRole, setActiveRole] = useState<AdminPortalRole>('employers');
+  // Top-level navigation section
+  const [activeSection, setActiveSection] = useState<AdminSection>('dashboard');
 
   // Sub navigation for Employers
-  const [employerView, setEmployerView] = useState<EmployerView>('pending');
+  const [employerView, setEmployerView] = useState<EmployerView>('employer_enquiries');
   // Sub navigation for Job Seekers
-  const [jobSeekerView, setJobSeekerView] = useState<JobSeekerView>('candidates');
+  const [jobSeekerView, setJobSeekerView] = useState<JobSeekerView>('applications');
 
   // Live data from the backend
   const [allEmployers, setAllEmployers] = useState<EmployerAccount[]>([]);
   const [candidates, setCandidates] = useState<AdminCandidate[]>([]);
   const [applications, setApplications] = useState<AdminApplication[]>([]);
-  const [jobListings, setJobListings] = useState<EmployerJobListing[]>([]);
+  const [jobListings, setJobListings] = useState<AdminJobRecord[]>([]);
   const [enquiries, setEnquiries] = useState<any[]>([]);
-  const [enquiryTypeFilter, setEnquiryTypeFilter] = useState<string>('ALL');
+  const [enquiryStatusFilter, setEnquiryStatusFilter] = useState<string>('ALL');
+  const [contactSearch, setContactSearch] = useState('');
+  const [jobStatusFilter, setJobStatusFilter] = useState<string>('ALL');
+  const [showJobModal, setShowJobModal] = useState(false);
+  const [jobForm, setJobForm] = useState<JobFormState>(emptyJobForm);
+  const [isSavingJob, setIsSavingJob] = useState(false);
+  const [remarksModalApp, setRemarksModalApp] = useState<AdminApplication | null>(null);
+  const [remarksDraft, setRemarksDraft] = useState('');
+  const [enquiryNotesTarget, setEnquiryNotesTarget] = useState<any | null>(null);
+  const [enquiryNotesDraft, setEnquiryNotesDraft] = useState('');
+  const [statusNotice, setStatusNotice] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
 
   const handleAdminLogout = () => {
@@ -226,15 +308,24 @@ export const AdminPortal: React.FC = () => {
       setApplications(appList);
       setJobListings((Array.isArray(jobs) ? jobs : []).map((j: any) => ({
         id: str(j.id),
+        code: str(j.code),
         title: str(j.title),
         sector: str(j.sector),
+        companyName: str(j.companyName),
         location: str(j.location),
         contractType: str(j.contract) || str(j.type),
+        type: str(j.type),
+        shift: str(j.shift),
+        workingPattern: str(j.workingPattern),
         payRate: str(j.pay),
+        summary: str(j.summary),
+        roleMeaning: str(j.roleMeaning),
+        whatRoleInvolves: Array.isArray(j.whatRoleInvolves) ? j.whatRoleInvolves : [],
+        whatYouBring: Array.isArray(j.whatYouBring) ? j.whatYouBring : [],
+        beforeYouApply: str(j.beforeYouApply),
         postedDate: fmtDate(str(j.postedDate)),
         status: (str(j.status) || 'Active') as EmployerJobListing['status'],
         urgentCover: Boolean(j.urgentCover),
-        // Only the count is shown in the admin requisitions view
         applicants: appList.filter(a => a.jobId === str(j.id)) as any
       })));
     } catch (err) {
@@ -358,13 +449,145 @@ export const AdminPortal: React.FC = () => {
     if (cand) setCompliance(cand, 'rightToWorkVerified');
   };
 
+  const flashNotice = (msg: string) => {
+    setStatusNotice(msg);
+    setTimeout(() => setStatusNotice(null), 4000);
+  };
+
   // Application status update
   const handleApplicationStatusChange = async (appId: string, newStatus: AdminApplication['status']) => {
     try {
-      await updateAdminApplicationStatus(appId, newStatus);
-      setApplications(prev => prev.map(a => (a.id === appId ? { ...a, status: newStatus } : a)));
+      const updated = await updateAdminApplicationStatus(appId, newStatus);
+      setApplications(prev => prev.map(a => (a.id === appId ? mapAdminApplication(updated) : a)));
+      flashNotice(`Application status updated to ${newStatus}.`);
     } catch (err) {
       handleApiError(err, 'Could not update the application status.');
+    }
+  };
+
+  const handleSaveApplicationRemarks = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!remarksModalApp) return;
+    try {
+      const updated = await updateAdminApplicationRemarks(remarksModalApp.id, remarksDraft);
+      setApplications(prev => prev.map(a => (a.id === remarksModalApp.id ? mapAdminApplication(updated) : a)));
+      setRemarksModalApp(null);
+      flashNotice('Internal remarks saved.');
+    } catch (err) {
+      handleApiError(err, 'Could not save internal remarks.');
+    }
+  };
+
+  const handleEnquiryStatusChange = async (enqId: string | number, nextStatus: string) => {
+    try {
+      const saved = await updateAdminEnquiry(enqId, { status: nextStatus });
+      setEnquiries(prev => prev.map(enq => (String(enq.id) === String(enqId) ? { ...enq, ...saved } : enq)));
+      flashNotice(`Enquiry marked as ${nextStatus}.`);
+    } catch (err) {
+      handleApiError(err, 'Could not update enquiry status.');
+    }
+  };
+
+  const handleSaveEnquiryNotes = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!enquiryNotesTarget) return;
+    try {
+      const saved = await updateAdminEnquiry(enquiryNotesTarget.id, { adminNotes: enquiryNotesDraft });
+      setEnquiries(prev => prev.map(enq => (String(enq.id) === String(enquiryNotesTarget.id) ? { ...enq, ...saved } : enq)));
+      setEnquiryNotesTarget(null);
+      flashNotice('Internal notes saved.');
+    } catch (err) {
+      handleApiError(err, 'Could not save internal notes.');
+    }
+  };
+
+  const openCreateJobModal = () => {
+    setJobForm(emptyJobForm);
+    setShowJobModal(true);
+  };
+
+  const openEditJobModal = (job: AdminJobRecord) => {
+    setJobForm({
+      id: job.id,
+      title: job.title,
+      sector: job.sector || 'Care homes',
+      companyName: job.companyName || 'LICHT Recruitment Partner',
+      location: job.location,
+      contract: job.contractType || job.type || 'Permanent',
+      workingPattern: job.workingPattern || job.shift || 'Full-time',
+      pay: job.payRate || '',
+      summary: job.summary || '',
+      roleMeaning: job.roleMeaning || '',
+      whatRoleInvolvesText: (job.whatRoleInvolves || []).join('\n'),
+      whatYouBringText: (job.whatYouBring || []).join('\n'),
+      beforeYouApply: job.beforeYouApply || '',
+      status: job.status || 'Active',
+      urgentCover: Boolean(job.urgentCover)
+    });
+    setShowJobModal(true);
+  };
+
+  const handleSaveJobModal = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!jobForm.title.trim() || !jobForm.location.trim()) {
+      setLoadError('Job title and location are required.');
+      return;
+    }
+    setIsSavingJob(true);
+    try {
+      const payload = {
+        title: jobForm.title.trim(),
+        sector: jobForm.sector,
+        companyName: jobForm.companyName.trim() || 'LICHT Recruitment Partner',
+        location: jobForm.location.trim(),
+        contract: jobForm.contract,
+        type: jobForm.contract,
+        workingPattern: jobForm.workingPattern.trim() || 'Full-time',
+        shift: jobForm.workingPattern.trim() || 'Full-time',
+        pay: jobForm.pay.trim() || 'Competitive',
+        summary: jobForm.summary.trim(),
+        roleMeaning: jobForm.roleMeaning.trim(),
+        whatRoleInvolves: jobForm.whatRoleInvolvesText.split(/\r?\n/).map(s => s.trim()).filter(Boolean),
+        whatYouBring: jobForm.whatYouBringText.split(/\r?\n/).map(s => s.trim()).filter(Boolean),
+        beforeYouApply: jobForm.beforeYouApply.trim(),
+        status: jobForm.status,
+        urgentCover: jobForm.urgentCover
+      };
+      if (jobForm.id) {
+        await updateAdminJob(jobForm.id, payload);
+        flashNotice('Job vacancy updated.');
+      } else {
+        await createAdminJob(payload);
+        flashNotice('New job vacancy created.');
+      }
+      setShowJobModal(false);
+      await loadAdminData();
+    } catch (err) {
+      handleApiError(err, 'Could not save job vacancy.');
+    } finally {
+      setIsSavingJob(false);
+    }
+  };
+
+  const handleToggleJobPublish = async (job: AdminJobRecord) => {
+    const nextStatus = job.status === 'Active' ? 'Paused' : 'Active';
+    try {
+      await updateAdminJobStatus(job.id, nextStatus);
+      setJobListings(prev => prev.map(j => (j.id === job.id ? { ...j, status: nextStatus } : j)));
+      flashNotice(nextStatus === 'Active' ? 'Job published to public board.' : 'Job unpublished (Paused).');
+    } catch (err) {
+      handleApiError(err, 'Could not update job visibility.');
+    }
+  };
+
+  const handleDeleteJob = async (job: AdminJobRecord) => {
+    if (!window.confirm(`Delete "${job.title}" permanently?`)) return;
+    try {
+      await deleteAdminJob(job.id);
+      setJobListings(prev => prev.filter(j => j.id !== job.id));
+      flashNotice('Job vacancy deleted.');
+    } catch (err) {
+      handleApiError(err, 'Could not delete job vacancy.');
     }
   };
 
@@ -384,7 +607,7 @@ export const AdminPortal: React.FC = () => {
     if (employerView === 'pending') return emp.verificationStatus === 'Pending';
     if (employerView === 'verified') return emp.verificationStatus === 'Verified';
     if (employerView === 'rejected') return emp.verificationStatus === 'Rejected';
-    return true; // 'all' or 'jobs'
+    return true;
   });
 
   // Filtered Candidates
@@ -443,7 +666,31 @@ export const AdminPortal: React.FC = () => {
 
   const filteredJobs = jobListings.filter(job => {
     const q = employerSearch.toLowerCase();
-    return !q || job.title.toLowerCase().includes(q) || job.sector.toLowerCase().includes(q) || job.location.toLowerCase().includes(q);
+    const matchSearch = !q || job.title.toLowerCase().includes(q) || job.sector.toLowerCase().includes(q) || job.location.toLowerCase().includes(q);
+    if (!matchSearch) return false;
+    if (jobStatusFilter !== 'ALL' && job.status !== jobStatusFilter) return false;
+    return true;
+  });
+
+  const employerEnquiries = enquiries.filter(e => e.type === 'EMPLOYER_STAFFING');
+  const contactEnquiries = enquiries.filter(e => e.type === 'CONTACT');
+  const filteredEmployerEnquiries = employerEnquiries.filter(enq => {
+    const enqStatus = enq.status || 'New';
+    if (enquiryStatusFilter !== 'ALL' && enqStatus !== enquiryStatusFilter) return false;
+    const q = employerSearch.trim().toLowerCase();
+    if (!q) return true;
+    return [enq.organisationName, enq.fullName, enq.email, enq.jobTitle, enq.workLocation, enq.referenceCode]
+      .filter(Boolean)
+      .some(v => String(v).toLowerCase().includes(q));
+  });
+  const filteredContactEnquiries = contactEnquiries.filter(enq => {
+    const enqStatus = enq.status || 'New';
+    if (enquiryStatusFilter !== 'ALL' && enqStatus !== enquiryStatusFilter) return false;
+    const q = contactSearch.trim().toLowerCase();
+    if (!q) return true;
+    return [enq.fullName, enq.email, enq.subject, enq.message, enq.referenceCode, enq.enquiryType]
+      .filter(Boolean)
+      .some(v => String(v).toLowerCase().includes(q));
   });
 
   // Counts
@@ -453,8 +700,11 @@ export const AdminPortal: React.FC = () => {
 
   const totalCandidatesCount = candidates.length;
   const totalVerifiedCandidates = candidates.filter(c => c.dbsVerified && c.rightToWorkVerified).length;
-  const activeApplicationsCount = applications.filter(a => a.status !== 'Declined' && a.status !== 'Placed').length;
-  const placedCandidatesCount = applications.filter(a => a.status === 'Placed').length;
+  const pendingApplicationsCount = applications.filter(
+    a => !['Selected', 'Placed', 'Rejected', 'Declined'].includes(a.status)
+  ).length;
+  const activeJobsCount = jobListings.filter(j => j.status === 'Active').length;
+  const recentEnquiries = enquiries.slice(0, 8);
 
   // ──────────────────────────────────────────
   // LOGIN SCREEN
@@ -555,114 +805,128 @@ export const AdminPortal: React.FC = () => {
           </div>
         </div>
 
-        {/* PRIMARY TOGGLE: Employers vs Job Seekers */}
-        <div className="admin-sidebar-toggle-section">
-          <span className="admin-toggle-label">Management Domain</span>
-          <div className="admin-domain-toggle">
-            <button
-              type="button"
-              className={`domain-toggle-btn ${activeRole === 'employers' ? 'active' : ''}`}
-              onClick={() => setActiveRole('employers')}
-            >
-              <Building2 size={16} />
-              <span>Employers</span>
-              {pendingEmployerCount > 0 && (
-                <span className="domain-badge-alert">{pendingEmployerCount}</span>
-              )}
-            </button>
-
-            <button
-              type="button"
-              className={`domain-toggle-btn ${activeRole === 'jobseekers' ? 'active' : ''}`}
-              onClick={() => setActiveRole('jobseekers')}
-            >
-              <Users size={16} />
-              <span>Job Seekers</span>
-              <span className="domain-badge">{candidates.length}</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Sub-navigation depending on activeRole */}
+        {/* PRIMARY SECTION SWITCHER */}
         <nav className="admin-nav mobile-tab-scroller">
-          {activeRole === 'employers' ? (
+          <div className="admin-nav-group-title">Operations</div>
+          <button
+            type="button"
+            className={`admin-nav-item ${activeSection === 'dashboard' ? 'active' : ''}`}
+            onClick={() => setActiveSection('dashboard')}
+          >
+            <LayoutDashboard size={16} />
+            <span>Dashboard Overview</span>
+          </button>
+          <button
+            type="button"
+            className={`admin-nav-item ${activeSection === 'jobseekers' ? 'active' : ''}`}
+            onClick={() => setActiveSection('jobseekers')}
+          >
+            <Users size={16} />
+            <span>Find a Job · Job Seekers</span>
+            <span className="admin-nav-badge">{totalCandidatesCount}</span>
+          </button>
+          <button
+            type="button"
+            className={`admin-nav-item ${activeSection === 'employers' ? 'active' : ''}`}
+            onClick={() => setActiveSection('employers')}
+          >
+            <Building2 size={16} />
+            <span>Find an Employee · Employers</span>
+            {(employerEnquiries.length + pendingEmployerCount) > 0 && (
+              <span className="admin-nav-badge alert">{employerEnquiries.length + pendingEmployerCount}</span>
+            )}
+          </button>
+          <button
+            type="button"
+            className={`admin-nav-item ${activeSection === 'jobs' ? 'active' : ''}`}
+            onClick={() => setActiveSection('jobs')}
+          >
+            <Briefcase size={16} />
+            <span>Job Management</span>
+            <span className="admin-nav-badge">{jobListings.length}</span>
+          </button>
+          <button
+            type="button"
+            className={`admin-nav-item ${activeSection === 'contacts' ? 'active' : ''}`}
+            onClick={() => setActiveSection('contacts')}
+          >
+            <Mail size={16} />
+            <span>Contact Enquiries</span>
+            <span className="admin-nav-badge">{contactEnquiries.length}</span>
+          </button>
+
+          {activeSection === 'jobseekers' && (
             <>
-              <div className="admin-nav-group-title">Employer Desk</div>
+              <div className="admin-nav-group-title" style={{ marginTop: '14px' }}>Job Seeker Views</div>
               <button
-                className={`admin-nav-item ${employerView === 'pending' ? 'active' : ''}`}
-                onClick={() => setEmployerView('pending')}
-              >
-                <Clock size={16} />
-                <span>Verification Desk</span>
-                {pendingEmployerCount > 0 && (
-                  <span className="admin-nav-badge alert">{pendingEmployerCount}</span>
-                )}
-              </button>
-              <button
-                className={`admin-nav-item ${employerView === 'verified' ? 'active' : ''}`}
-                onClick={() => setEmployerView('verified')}
-              >
-                <CheckCircle2 size={16} />
-                <span>Verified Facilities</span>
-                <span className="admin-nav-badge">{verifiedEmployerCount}</span>
-              </button>
-              <button
-                className={`admin-nav-item ${employerView === 'jobs' ? 'active' : ''}`}
-                onClick={() => setEmployerView('jobs')}
-              >
-                <Briefcase size={16} />
-                <span>Job Requisitions</span>
-                <span className="admin-nav-badge">{jobListings.length}</span>
-              </button>
-              <button
-                className={`admin-nav-item ${employerView === 'enquiries' ? 'active' : ''}`}
-                onClick={() => setEmployerView('enquiries')}
-              >
-                <Mail size={16} />
-                <span>Enquiries &amp; CV Drops</span>
-                <span className="admin-nav-badge">{enquiries.length}</span>
-              </button>
-              <button
-                className={`admin-nav-item ${employerView === 'rejected' ? 'active' : ''}`}
-                onClick={() => setEmployerView('rejected')}
-              >
-                <XCircle size={16} />
-                <span>Declined / Queries</span>
-              </button>
-              <button
-                className={`admin-nav-item ${employerView === 'all' ? 'active' : ''}`}
-                onClick={() => setEmployerView('all')}
-              >
-                <Building2 size={16} />
-                <span>All Employers</span>
-              </button>
-            </>
-          ) : (
-            <>
-              <div className="admin-nav-group-title">Job Seeker Desk</div>
-              <button
-                className={`admin-nav-item ${jobSeekerView === 'candidates' ? 'active' : ''}`}
-                onClick={() => setJobSeekerView('candidates')}
-              >
-                <Users size={16} />
-                <span>Candidate Talent Pool</span>
-                <span className="admin-nav-badge">{candidates.length}</span>
-              </button>
-              <button
+                type="button"
                 className={`admin-nav-item ${jobSeekerView === 'applications' ? 'active' : ''}`}
                 onClick={() => setJobSeekerView('applications')}
               >
                 <FileText size={16} />
-                <span>Live Applications</span>
-                <span className="admin-nav-badge alert">{activeApplicationsCount}</span>
+                <span>Applications ({applications.length})</span>
               </button>
               <button
+                type="button"
+                className={`admin-nav-item ${jobSeekerView === 'candidates' ? 'active' : ''}`}
+                onClick={() => setJobSeekerView('candidates')}
+              >
+                <Users size={16} />
+                <span>Job Seeker Directory</span>
+              </button>
+              <button
+                type="button"
                 className={`admin-nav-item ${jobSeekerView === 'compliance' ? 'active' : ''}`}
                 onClick={() => setJobSeekerView('compliance')}
               >
                 <Award size={16} />
-                <span>CV & Compliance Vetting</span>
-                <span className="admin-nav-badge">{totalVerifiedCandidates}</span>
+                <span>Compliance Vetting</span>
+              </button>
+            </>
+          )}
+
+          {activeSection === 'employers' && (
+            <>
+              <div className="admin-nav-group-title" style={{ marginTop: '14px' }}>Employer Views</div>
+              <button
+                type="button"
+                className={`admin-nav-item ${employerView === 'employer_enquiries' ? 'active' : ''}`}
+                onClick={() => setEmployerView('employer_enquiries')}
+              >
+                <Mail size={16} />
+                <span>Staffing Enquiries ({employerEnquiries.length})</span>
+              </button>
+              <button
+                type="button"
+                className={`admin-nav-item ${employerView === 'pending' ? 'active' : ''}`}
+                onClick={() => setEmployerView('pending')}
+              >
+                <Clock size={16} />
+                <span>Pending Verification ({pendingEmployerCount})</span>
+              </button>
+              <button
+                type="button"
+                className={`admin-nav-item ${employerView === 'verified' ? 'active' : ''}`}
+                onClick={() => setEmployerView('verified')}
+              >
+                <CheckCircle2 size={16} />
+                <span>Verified Employers ({verifiedEmployerCount})</span>
+              </button>
+              <button
+                type="button"
+                className={`admin-nav-item ${employerView === 'all' ? 'active' : ''}`}
+                onClick={() => setEmployerView('all')}
+              >
+                <Building2 size={16} />
+                <span>All Employers ({allEmployers.length})</span>
+              </button>
+              <button
+                type="button"
+                className={`admin-nav-item ${employerView === 'rejected' ? 'active' : ''}`}
+                onClick={() => setEmployerView('rejected')}
+              >
+                <XCircle size={16} />
+                <span>Declined Accounts</span>
               </button>
             </>
           )}
@@ -696,174 +960,94 @@ export const AdminPortal: React.FC = () => {
         <header className="admin-header">
           <div className="admin-header-title-wrap">
             <div className="admin-role-badge">
-              {activeRole === 'employers' ? (
-                <span><Building2 size={14} /> EMPLOYER OPERATIONS</span>
-              ) : (
-                <span><Users size={14} /> JOB SEEKER & TALENT DESK</span>
-              )}
+              {activeSection === 'dashboard' && <span><LayoutDashboard size={14} /> ADMIN DASHBOARD</span>}
+              {activeSection === 'jobseekers' && <span><Users size={14} /> FIND A JOB · JOB SEEKERS</span>}
+              {activeSection === 'employers' && <span><Building2 size={14} /> FIND AN EMPLOYEE · EMPLOYERS</span>}
+              {activeSection === 'jobs' && <span><Briefcase size={14} /> JOB VACANCIES MANAGEMENT</span>}
+              {activeSection === 'contacts' && <span><Mail size={14} /> CONTACT US ENQUIRIES</span>}
             </div>
             <h1 className="admin-page-title">
-              {activeRole === 'employers' ? (
+              {activeSection === 'dashboard' && 'Operations Overview & Recent Enquiries'}
+              {activeSection === 'jobseekers' && (
                 <>
-                  {employerView === 'pending' && 'Employer Compliance Verification Desk'}
-                  {employerView === 'verified' && 'Verified Healthcare Facilities & Employers'}
-                  {employerView === 'jobs' && 'Active Job Requisitions & Vacancies'}
-                  {employerView === 'enquiries' && 'Public Enquiries, Staffing Requests & CV Drops'}
-                  {employerView === 'rejected' && 'Declined / Query Applications'}
-                  {employerView === 'all' && 'Comprehensive Employer Directory'}
-                </>
-              ) : (
-                <>
-                  {jobSeekerView === 'candidates' && 'Candidate Talent Directory & Experience Profiles'}
-                  {jobSeekerView === 'applications' && 'Job Applications Tracking & Placement Pipeline'}
-                  {jobSeekerView === 'compliance' && 'Candidate Compliance, DBS & Right-to-Work Vetting'}
+                  {jobSeekerView === 'applications' && 'Job Applications Pipeline & Internal Remarks'}
+                  {jobSeekerView === 'candidates' && 'Registered Job Seekers Directory'}
+                  {jobSeekerView === 'compliance' && 'Candidate Compliance & CV Vetting'}
                 </>
               )}
+              {activeSection === 'employers' && (
+                <>
+                  {employerView === 'employer_enquiries' && 'Employer Recruitment Enquiries'}
+                  {employerView === 'pending' && 'Employer Compliance Verification Desk'}
+                  {employerView === 'verified' && 'Verified Healthcare Facilities & Employers'}
+                  {employerView === 'rejected' && 'Declined / Query Accounts'}
+                  {employerView === 'all' && 'All Registered Employers'}
+                </>
+              )}
+              {activeSection === 'jobs' && 'Job Vacancies & Descriptions Management'}
+              {activeSection === 'contacts' && 'Contact Us Form Enquiries'}
             </h1>
             <p className="admin-page-sub">
-              {activeRole === 'employers'
-                ? 'Review facility compliance, CQC certificates, insurance credentials, and manage recruitment postings.'
-                : 'Manage registered healthcare professionals, evaluate qualifications, screen CVs, and track hiring stages.'}
+              Manage job seekers, applications, employer enquiries, job vacancies, and Contact Us submissions.
             </p>
           </div>
 
-          {/* Top Quick Toggle */}
           <div className="admin-header-controls">
             <div className="admin-top-toggle">
               <button
                 type="button"
-                className={`top-toggle-item ${activeRole === 'employers' ? 'selected' : ''}`}
-                onClick={() => setActiveRole('employers')}
+                className={`top-toggle-item ${activeSection === 'dashboard' ? 'selected' : ''}`}
+                onClick={() => setActiveSection('dashboard')}
+              >
+                <LayoutDashboard size={15} />
+                <span>Dashboard</span>
+              </button>
+              <button
+                type="button"
+                className={`top-toggle-item ${activeSection === 'jobseekers' ? 'selected' : ''}`}
+                onClick={() => setActiveSection('jobseekers')}
+              >
+                <Users size={15} />
+                <span>Job Seekers</span>
+                <span className="toggle-pill">{totalCandidatesCount}</span>
+              </button>
+              <button
+                type="button"
+                className={`top-toggle-item ${activeSection === 'employers' ? 'selected' : ''}`}
+                onClick={() => setActiveSection('employers')}
               >
                 <Building2 size={15} />
                 <span>Employers</span>
-                {pendingEmployerCount > 0 && (
-                  <span className="toggle-pill-alert">{pendingEmployerCount}</span>
+                {(employerEnquiries.length + pendingEmployerCount) > 0 && (
+                  <span className="toggle-pill-alert">{employerEnquiries.length + pendingEmployerCount}</span>
                 )}
               </button>
               <button
                 type="button"
-                className={`top-toggle-item ${activeRole === 'jobseekers' ? 'selected' : ''}`}
-                onClick={() => setActiveRole('jobseekers')}
+                className={`top-toggle-item ${activeSection === 'jobs' ? 'selected' : ''}`}
+                onClick={() => setActiveSection('jobs')}
               >
-                <Users size={15} />
-                <span>Job Seekers</span>
-                <span className="toggle-pill">{candidates.length}</span>
+                <Briefcase size={15} />
+                <span>Jobs</span>
+                <span className="toggle-pill">{jobListings.length}</span>
+              </button>
+              <button
+                type="button"
+                className={`top-toggle-item ${activeSection === 'contacts' ? 'selected' : ''}`}
+                onClick={() => setActiveSection('contacts')}
+              >
+                <Mail size={15} />
+                <span>Contact</span>
+                <span className="toggle-pill">{contactEnquiries.length}</span>
               </button>
             </div>
           </div>
         </header>
 
-        {/* Global KPI Stat Cards */}
-        {activeRole === 'employers' ? (
-          <div className="admin-stats-grid">
-            <div
-              className={`admin-stat-card ${employerView === 'pending' ? 'selected-stat' : ''}`}
-              onClick={() => setEmployerView('pending')}
-            >
-              <div className="admin-stat-icon pending-icon">
-                <Clock size={20} />
-              </div>
-              <div className="admin-stat-body">
-                <span className="admin-stat-num">{pendingEmployerCount}</span>
-                <span className="admin-stat-label">Pending Verification</span>
-              </div>
-              {pendingEmployerCount > 0 && <span className="stat-tag urgent">Action Required</span>}
-            </div>
-
-            <div
-              className={`admin-stat-card ${employerView === 'verified' ? 'selected-stat' : ''}`}
-              onClick={() => setEmployerView('verified')}
-            >
-              <div className="admin-stat-icon verified-icon">
-                <CheckCircle2 size={20} />
-              </div>
-              <div className="admin-stat-body">
-                <span className="admin-stat-num">{verifiedEmployerCount}</span>
-                <span className="admin-stat-label">Verified Facilities</span>
-              </div>
-              <span className="stat-tag good">Active CQC Registered</span>
-            </div>
-
-            <div
-              className={`admin-stat-card ${employerView === 'jobs' ? 'selected-stat' : ''}`}
-              onClick={() => setEmployerView('jobs')}
-            >
-              <div className="admin-stat-icon jobs-icon">
-                <Briefcase size={20} />
-              </div>
-              <div className="admin-stat-body">
-                <span className="admin-stat-num">{jobListings.length}</span>
-                <span className="admin-stat-label">Live Vacancies</span>
-              </div>
-              <span className="stat-tag info">Public Board</span>
-            </div>
-
-            <div className="admin-stat-card">
-              <div className="admin-stat-icon docs-icon">
-                <FileText size={20} />
-              </div>
-              <div className="admin-stat-body">
-                <span className="admin-stat-num">{totalEmployerDocuments}</span>
-                <span className="admin-stat-label">Compliance Documents</span>
-              </div>
-              <span className="stat-tag neutral">Inspections & Insurance</span>
-            </div>
-          </div>
-        ) : (
-          <div className="admin-stats-grid">
-            <div
-              className={`admin-stat-card ${jobSeekerView === 'candidates' ? 'selected-stat' : ''}`}
-              onClick={() => setJobSeekerView('candidates')}
-            >
-              <div className="admin-stat-icon users-icon">
-                <Users size={20} />
-              </div>
-              <div className="admin-stat-body">
-                <span className="admin-stat-num">{totalCandidatesCount}</span>
-                <span className="admin-stat-label">Registered Candidates</span>
-              </div>
-              <span className="stat-tag good">All Sectors</span>
-            </div>
-
-            <div
-              className={`admin-stat-card ${jobSeekerView === 'applications' ? 'selected-stat' : ''}`}
-              onClick={() => setJobSeekerView('applications')}
-            >
-              <div className="admin-stat-icon app-icon">
-                <FileText size={20} />
-              </div>
-              <div className="admin-stat-body">
-                <span className="admin-stat-num">{activeApplicationsCount}</span>
-                <span className="admin-stat-label">Active Applications</span>
-              </div>
-              <span className="stat-tag urgent">In Pipeline</span>
-            </div>
-
-            <div
-              className={`admin-stat-card ${jobSeekerView === 'compliance' ? 'selected-stat' : ''}`}
-              onClick={() => setJobSeekerView('compliance')}
-            >
-              <div className="admin-stat-icon verified-icon">
-                <UserCheck size={20} />
-              </div>
-              <div className="admin-stat-body">
-                <span className="admin-stat-num">{totalVerifiedCandidates}</span>
-                <span className="admin-stat-label">Fully Vetted (DBS + RTW)</span>
-              </div>
-              <span className="stat-tag good">Ready to Deploy</span>
-            </div>
-
-            <div className="admin-stat-card">
-              <div className="admin-stat-icon placed-icon">
-                <Award size={20} />
-              </div>
-              <div className="admin-stat-body">
-                <span className="admin-stat-num">{placedCandidatesCount}</span>
-                <span className="admin-stat-label">Confirmed Placements</span>
-              </div>
-              <span className="stat-tag success">Placed this Quarter</span>
-            </div>
+        {statusNotice && (
+          <div className="admin-notice-banner" role="status">
+            <CheckCircle2 size={18} />
+            <span>{statusNotice}</span>
           </div>
         )}
 
@@ -893,11 +1077,316 @@ export const AdminPortal: React.FC = () => {
         )}
 
         {/* ══════════════════════════════════════════
-            SIDE A: EMPLOYERS MANAGEMENT
+            1. DASHBOARD OVERVIEW
             ══════════════════════════════════════════ */}
-        {activeRole === 'employers' && (
+        {activeSection === 'dashboard' && (
           <div className="admin-view-container">
-            {employerView === 'enquiries' ? (
+            <div className="admin-section-grid">
+              <div className="admin-stat-card" onClick={() => { setActiveSection('jobseekers'); setJobSeekerView('candidates'); }}>
+                <div className="admin-stat-icon users-icon"><Users size={20} /></div>
+                <div className="admin-stat-body">
+                  <span className="admin-stat-num">{totalCandidatesCount}</span>
+                  <span className="admin-stat-label">Total Job Seekers</span>
+                </div>
+              </div>
+              <div className="admin-stat-card" onClick={() => { setActiveSection('employers'); setEmployerView('employer_enquiries'); }}>
+                <div className="admin-stat-icon pending-icon"><Building2 size={20} /></div>
+                <div className="admin-stat-body">
+                  <span className="admin-stat-num">{employerEnquiries.length}</span>
+                  <span className="admin-stat-label">Total Employer Enquiries</span>
+                </div>
+              </div>
+              <div className="admin-stat-card" onClick={() => setActiveSection('jobs')}>
+                <div className="admin-stat-icon jobs-icon"><Briefcase size={20} /></div>
+                <div className="admin-stat-body">
+                  <span className="admin-stat-num">{jobListings.length}</span>
+                  <span className="admin-stat-label">Total Job Vacancies ({activeJobsCount} Live)</span>
+                </div>
+              </div>
+              <div className="admin-stat-card" onClick={() => { setActiveSection('jobseekers'); setJobSeekerView('applications'); }}>
+                <div className="admin-stat-icon app-icon"><FileText size={20} /></div>
+                <div className="admin-stat-body">
+                  <span className="admin-stat-num">{applications.length}</span>
+                  <span className="admin-stat-label">Total Applications</span>
+                </div>
+              </div>
+              <div className="admin-stat-card" onClick={() => { setActiveSection('jobseekers'); setJobSeekerView('applications'); }}>
+                <div className="admin-stat-icon verified-icon"><Clock size={20} /></div>
+                <div className="admin-stat-body">
+                  <span className="admin-stat-num">{pendingApplicationsCount}</span>
+                  <span className="admin-stat-label">Pending Applications</span>
+                </div>
+              </div>
+              <div className="admin-stat-card" onClick={() => setActiveSection('contacts')}>
+                <div className="admin-stat-icon docs-icon"><Mail size={20} /></div>
+                <div className="admin-stat-body">
+                  <span className="admin-stat-num">{contactEnquiries.length}</span>
+                  <span className="admin-stat-label">Contact Enquiries</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="admin-dash-panel">
+              <div className="admin-dash-panel-head">
+                <h2 className="admin-dash-panel-title">Recent Enquiries</h2>
+                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    className="admin-btn-action-small"
+                    onClick={() => { setActiveSection('employers'); setEmployerView('employer_enquiries'); }}
+                  >
+                    Employer Enquiries ({employerEnquiries.length})
+                  </button>
+                  <button
+                    type="button"
+                    className="admin-btn-action-small"
+                    onClick={() => setActiveSection('contacts')}
+                  >
+                    Contact Enquiries ({contactEnquiries.length})
+                  </button>
+                  <button
+                    type="button"
+                    className="admin-btn-primary"
+                    onClick={() => { setActiveSection('jobs'); openCreateJobModal(); }}
+                  >
+                    <Plus size={15} /> Add Job Vacancy
+                  </button>
+                </div>
+              </div>
+
+              {recentEnquiries.length === 0 ? (
+                <div className="admin-no-docs-note">No enquiries recorded yet.</div>
+              ) : (
+                <div className="admin-table-container">
+                  <table className="admin-table">
+                    <thead>
+                      <tr>
+                        <th>Reference</th>
+                        <th>Category</th>
+                        <th>Sender / Organisation</th>
+                        <th>Subject / Role</th>
+                        <th>Status</th>
+                        <th>Received</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {recentEnquiries.map((enq: any) => (
+                        <tr key={enq.id}>
+                          <td><strong>{enq.referenceCode}</strong></td>
+                          <td><span className="cand-sector-pill">{enq.type}</span></td>
+                          <td>
+                            <strong>{enq.organisationName || enq.fullName || '—'}</strong>
+                            <span className="cand-email">{enq.email || '—'}</span>
+                          </td>
+                          <td>{enq.jobTitle || enq.subject || enq.enquiryType || 'Enquiry'}</td>
+                          <td><span className="cand-exp-pill">{enq.status || 'New'}</span></td>
+                          <td>{fmtDate(str(enq.createdAt))}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* ══════════════════════════════════════════
+            2. JOB MANAGEMENT (ADD, EDIT, PUBLISH/UNPUBLISH, DELETE)
+            ══════════════════════════════════════════ */}
+        {activeSection === 'jobs' && (
+          <div className="admin-view-container">
+            <div className="admin-jobs-wrapper">
+              <div className="admin-filter-bar">
+                <div className="admin-search-wrap">
+                  <Search size={16} className="admin-search-icon" />
+                  <input
+                    type="text"
+                    className="admin-search-input"
+                    placeholder="Search jobs by title, sector, location…"
+                    value={employerSearch}
+                    onChange={e => setEmployerSearch(e.target.value)}
+                  />
+                </div>
+                <div className="admin-filter-group">
+                  <select
+                    className="admin-select"
+                    value={jobStatusFilter}
+                    onChange={e => setJobStatusFilter(e.target.value)}
+                  >
+                    <option value="ALL">All Statuses ({jobListings.length})</option>
+                    <option value="Active">Published (Active)</option>
+                    <option value="Paused">Unpublished (Paused)</option>
+                    <option value="Filled">Filled</option>
+                  </select>
+                  <button type="button" className="admin-btn-primary" onClick={openCreateJobModal}>
+                    <Plus size={16} /> Add New Job
+                  </button>
+                </div>
+              </div>
+
+              <div className="admin-jobs-grid">
+                {filteredJobs.length === 0 && (
+                  <div className="admin-empty-state">
+                    <Briefcase size={44} className="admin-empty-icon" />
+                    <h3>No vacancies match your filter</h3>
+                  </div>
+                )}
+                {filteredJobs.map(job => (
+                  <div key={job.id} className="admin-job-card">
+                    <div className="admin-job-top">
+                      <span className="admin-job-sector">{job.sector}</span>
+                      <span className={`admin-job-status ${job.status.toLowerCase()}`}>
+                        {job.status === 'Active' ? 'Published' : job.status === 'Paused' ? 'Unpublished' : job.status}
+                      </span>
+                    </div>
+                    <h3 className="admin-job-title">{job.title}</h3>
+                    <div className="admin-job-meta">
+                      <span><MapPin size={14} /> {job.location}</span>
+                      <span><Briefcase size={14} /> {job.contractType}</span>
+                      <span><Clock size={14} /> {job.payRate}</span>
+                    </div>
+                    {job.summary && <p className="admin-job-summary-snippet">{job.summary}</p>}
+                    <div className="admin-job-footer">
+                      <div className="admin-job-applicants">
+                        <Users size={14} />
+                        <strong>{job.applicants.length}</strong> applicants
+                      </div>
+                      <span className="admin-job-date">{job.code ? `${job.code} · ` : ''}Posted {job.postedDate}</span>
+                    </div>
+                    <div className="admin-job-actions">
+                      <button type="button" className="admin-btn-action-small" onClick={() => openEditJobModal(job)}>
+                        <Edit3 size={13} /> Edit
+                      </button>
+                      <button type="button" className="admin-btn-action-small" onClick={() => handleToggleJobPublish(job)}>
+                        <Eye size={13} /> {job.status === 'Active' ? 'Unpublish' : 'Publish'}
+                      </button>
+                      <button type="button" className="admin-btn-outline-danger" onClick={() => handleDeleteJob(job)}>
+                        <Trash2 size={13} /> Delete
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ══════════════════════════════════════════
+            3. CONTACT US ENQUIRIES MANAGEMENT
+            ══════════════════════════════════════════ */}
+        {activeSection === 'contacts' && (
+          <div className="admin-view-container">
+            <div className="admin-applications-wrapper">
+              <div className="admin-filter-bar">
+                <div className="admin-search-wrap">
+                  <Search size={16} className="admin-search-icon" />
+                  <input
+                    type="text"
+                    className="admin-search-input"
+                    placeholder="Search contact enquiries by name, email, subject, or message…"
+                    value={contactSearch}
+                    onChange={e => setContactSearch(e.target.value)}
+                  />
+                </div>
+                <div className="admin-filter-group">
+                  <label className="admin-filter-label"><Filter size={14} /> Status:</label>
+                  <select
+                    className="admin-select"
+                    value={enquiryStatusFilter}
+                    onChange={e => setEnquiryStatusFilter(e.target.value)}
+                  >
+                    <option value="ALL">All Statuses ({contactEnquiries.length})</option>
+                    <option value="New">New</option>
+                    <option value="In Progress">In Progress</option>
+                    <option value="Contacted">Contacted</option>
+                    <option value="Resolved">Resolved</option>
+                    <option value="Closed">Closed</option>
+                  </select>
+                </div>
+              </div>
+
+              {filteredContactEnquiries.length === 0 ? (
+                <div className="admin-empty-state">
+                  <Mail size={44} className="admin-empty-icon" />
+                  <h3>No Contact Us enquiries found</h3>
+                </div>
+              ) : (
+                <div className="admin-table-container">
+                  <table className="admin-table">
+                    <thead>
+                      <tr>
+                        <th>Ref &amp; Date</th>
+                        <th>Sender Details</th>
+                        <th>Subject &amp; Message</th>
+                        <th>Status</th>
+                        <th>Internal Notes</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filteredContactEnquiries.map((enq: any) => (
+                        <tr key={enq.id}>
+                          <td>
+                            <strong>{enq.referenceCode}</strong>
+                            <span className="cand-sub-text">{fmtDate(str(enq.createdAt))}</span>
+                          </td>
+                          <td>
+                            <strong>{enq.fullName || '—'}</strong>
+                            <span className="cand-email">{enq.email || '—'}</span>
+                            {enq.telephone && <span className="cand-sub-text">{enq.telephone}</span>}
+                          </td>
+                          <td>
+                            <strong>{enq.subject || enq.enquiryType || 'General Enquiry'}</strong>
+                            <div className="admin-notes-cell" title={enq.message || ''}>
+                              {enq.message || '—'}
+                            </div>
+                          </td>
+                          <td>
+                            <select
+                              className="admin-select"
+                              value={enq.status || 'New'}
+                              onChange={e => handleEnquiryStatusChange(enq.id, e.target.value)}
+                            >
+                              <option value="New">New</option>
+                              <option value="In Progress">In Progress</option>
+                              <option value="Contacted">Contacted</option>
+                              <option value="Resolved">Resolved</option>
+                              <option value="Closed">Closed</option>
+                            </select>
+                          </td>
+                          <td>
+                            <button
+                              type="button"
+                              className="admin-btn-action-small"
+                              onClick={() => {
+                                setEnquiryNotesTarget(enq);
+                                setEnquiryNotesDraft(enq.adminNotes || '');
+                              }}
+                            >
+                              <MessageSquare size={13} /> {enq.adminNotes ? 'Edit Note' : 'Add Note'}
+                            </button>
+                            {enq.adminNotes && (
+                              <span className="cand-sub-text" style={{ display: 'block', marginTop: '4px' }}>
+                                {enq.adminNotes.slice(0, 60)}{enq.adminNotes.length > 60 ? '…' : ''}
+                              </span>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* ══════════════════════════════════════════
+            4. EMPLOYERS & STAFFING ENQUIRIES
+            ══════════════════════════════════════════ */}
+        {activeSection === 'employers' && (
+          <div className="admin-view-container">
+            {employerView === 'employer_enquiries' ? (
               <div className="admin-applications-wrapper">
                 <div className="admin-filter-bar">
                   <div className="admin-search-wrap">
@@ -905,143 +1394,105 @@ export const AdminPortal: React.FC = () => {
                     <input
                       type="text"
                       className="admin-search-input"
-                      placeholder="Search enquiries by name, email, organisation, reference…"
+                      placeholder="Search by company, contact person, job role, location…"
                       value={employerSearch}
                       onChange={e => setEmployerSearch(e.target.value)}
                     />
                   </div>
                   <div className="admin-filter-group">
-                    <label className="admin-filter-label"><Filter size={14} /> Type:</label>
+                    <label className="admin-filter-label"><Filter size={14} /> Status:</label>
                     <select
                       className="admin-select"
-                      value={enquiryTypeFilter}
-                      onChange={e => setEnquiryTypeFilter(e.target.value)}
+                      value={enquiryStatusFilter}
+                      onChange={e => setEnquiryStatusFilter(e.target.value)}
                     >
-                      <option value="ALL">All Types ({enquiries.length})</option>
-                      <option value="CONTACT">Contact Form</option>
-                      <option value="EMPLOYER_STAFFING">Employer Staffing Request</option>
-                      <option value="CV_DROP">Candidate CV Drop</option>
+                      <option value="ALL">All Statuses ({employerEnquiries.length})</option>
+                      <option value="New">New</option>
+                      <option value="In Progress">In Progress</option>
+                      <option value="Contacted">Contacted</option>
+                      <option value="Resolved">Resolved</option>
+                      <option value="Closed">Closed</option>
                     </select>
                   </div>
                 </div>
 
-                {enquiries.filter(enq => {
-                  if (enquiryTypeFilter !== 'ALL' && enq.type !== enquiryTypeFilter) return false;
-                  const q = employerSearch.trim().toLowerCase();
-                  if (!q) return true;
-                  return [enq.fullName, enq.email, enq.organisationName, enq.referenceCode, enq.jobTitle, enq.targetRole]
-                    .filter(Boolean)
-                    .some(v => String(v).toLowerCase().includes(q));
-                }).length === 0 ? (
+                {filteredEmployerEnquiries.length === 0 ? (
                   <div className="admin-empty-state">
-                    <Mail size={44} className="admin-empty-icon" />
-                    <h3>No enquiries match your filter</h3>
+                    <Building2 size={44} className="admin-empty-icon" />
+                    <h3>No employer enquiries found</h3>
                   </div>
                 ) : (
                   <div className="admin-table-container">
                     <table className="admin-table">
                       <thead>
                         <tr>
-                          <th>Reference &amp; Type</th>
-                          <th>Sender / Contact</th>
-                          <th>Details / Organisation</th>
-                          <th>Received</th>
-                          <th>Attachment</th>
+                          <th>Company &amp; Contact</th>
+                          <th>Job Requirements &amp; Headcount</th>
+                          <th>Location &amp; Timing</th>
+                          <th>Status</th>
+                          <th>Internal Notes</th>
                         </tr>
                       </thead>
                       <tbody>
-                        {enquiries
-                          .filter(enq => {
-                            if (enquiryTypeFilter !== 'ALL' && enq.type !== enquiryTypeFilter) return false;
-                            const q = employerSearch.trim().toLowerCase();
-                            if (!q) return true;
-                            return [enq.fullName, enq.email, enq.organisationName, enq.referenceCode, enq.jobTitle, enq.targetRole]
-                              .filter(Boolean)
-                              .some(v => String(v).toLowerCase().includes(q));
-                          })
-                          .map((enq: any) => (
-                            <tr key={enq.id}>
-                              <td>
-                                <strong>{enq.referenceCode}</strong>
-                                <span className="cand-sub-text">{enq.type}</span>
-                              </td>
-                              <td>
-                                <strong>{enq.fullName || '—'}</strong>
-                                <span className="cand-email">{enq.email || '—'}</span>
-                                {enq.telephone && <span className="cand-sub-text">{enq.telephone}</span>}
-                              </td>
-                              <td>
-                                <strong>{enq.organisationName || enq.targetRole || enq.subject || 'Enquiry'}</strong>
-                                <div className="admin-notes-cell" title={enq.message || ''}>
-                                  {enq.jobTitle || enq.message || '—'}
+                        {filteredEmployerEnquiries.map((enq: any) => (
+                          <tr key={enq.id}>
+                            <td>
+                              <strong>{enq.organisationName || 'Employer'}</strong>
+                              <span className="cand-sub-text">{enq.fullName || '—'} · {enq.email || '—'}</span>
+                              {enq.telephone && <span className="cand-sub-text">{enq.telephone}</span>}
+                            </td>
+                            <td>
+                              <strong>{enq.jobTitle || 'Staffing Requirement'}</strong>
+                              <span className="cand-sub-text">
+                                {enq.sector || 'Healthcare'} · Staff needed: <strong>{enq.numberOfVacancies || '1'}</strong>
+                              </span>
+                              {enq.message && (
+                                <div className="admin-notes-cell" title={enq.message}>
+                                  {enq.message}
                                 </div>
-                              </td>
-                              <td>{fmtDate(str(enq.createdAt))}</td>
-                              <td>
-                                {enq.cvFileName ? (
-                                  <button
-                                    type="button"
-                                    className="admin-btn-action-small"
-                                    onClick={() => downloadAdminEnquiryCv(enq.id, enq.cvFileName).catch(err => handleApiError(err, 'Could not download enquiry CV.'))}
-                                  >
-                                    <Download size={13} /> {enq.cvFileName}
-                                  </button>
-                                ) : (
-                                  <span className="cand-sub-text">—</span>
-                                )}
-                              </td>
-                            </tr>
-                          ))}
+                              )}
+                            </td>
+                            <td>
+                              <span>{enq.workLocation || 'UK Wide'}</span>
+                              <span className="cand-sub-text">Start: {enq.expectedStartDate || 'Immediate'}</span>
+                              <span className="cand-sub-text">{enq.referenceCode}</span>
+                            </td>
+                            <td>
+                              <select
+                                className="admin-select"
+                                value={enq.status || 'New'}
+                                onChange={e => handleEnquiryStatusChange(enq.id, e.target.value)}
+                              >
+                                <option value="New">New</option>
+                                <option value="In Progress">In Progress</option>
+                                <option value="Contacted">Contacted</option>
+                                <option value="Resolved">Resolved</option>
+                                <option value="Closed">Closed</option>
+                              </select>
+                            </td>
+                            <td>
+                              <button
+                                type="button"
+                                className="admin-btn-action-small"
+                                onClick={() => {
+                                  setEnquiryNotesTarget(enq);
+                                  setEnquiryNotesDraft(enq.adminNotes || '');
+                                }}
+                              >
+                                <MessageSquare size={13} /> {enq.adminNotes ? 'Edit Note' : 'Add Note'}
+                              </button>
+                              {enq.adminNotes && (
+                                <span className="cand-sub-text" style={{ display: 'block', marginTop: '4px' }}>
+                                  {enq.adminNotes.slice(0, 60)}{enq.adminNotes.length > 60 ? '…' : ''}
+                                </span>
+                              )}
+                            </td>
+                          </tr>
+                        ))}
                       </tbody>
                     </table>
                   </div>
                 )}
-              </div>
-            ) : employerView === 'jobs' ? (
-              /* Job Requisitions View */
-              <div className="admin-jobs-wrapper">
-                <div className="admin-filter-bar">
-                  <div className="admin-search-wrap">
-                    <Search size={16} className="admin-search-icon" />
-                    <input
-                      type="text"
-                      className="admin-search-input"
-                      placeholder="Search jobs by title, sector, location…"
-                      value={employerSearch}
-                      onChange={e => setEmployerSearch(e.target.value)}
-                    />
-                  </div>
-                </div>
-
-                <div className="admin-jobs-grid">
-                  {filteredJobs.length === 0 && (
-                    <div className="admin-empty-state">
-                      <Briefcase size={44} className="admin-empty-icon" />
-                      <h3>No vacancies found</h3>
-                    </div>
-                  )}
-                  {filteredJobs.map(job => (
-                    <div key={job.id} className="admin-job-card">
-                      <div className="admin-job-top">
-                        <span className="admin-job-sector">{job.sector}</span>
-                        <span className={`admin-job-status ${job.status.toLowerCase()}`}>{job.status}</span>
-                      </div>
-                      <h3 className="admin-job-title">{job.title}</h3>
-                      <div className="admin-job-meta">
-                        <span><MapPin size={14} /> {job.location}</span>
-                        <span><Briefcase size={14} /> {job.contractType}</span>
-                        <span><Clock size={14} /> {job.payRate}</span>
-                      </div>
-                      <div className="admin-job-footer">
-                        <div className="admin-job-applicants">
-                          <Users size={14} />
-                          <strong>{job.applicants.length}</strong> applicants registered
-                        </div>
-                        <span className="admin-job-date">Posted {job.postedDate}</span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
               </div>
             ) : (
               /* Employers List View */
@@ -1283,9 +1734,9 @@ export const AdminPortal: React.FC = () => {
         )}
 
         {/* ══════════════════════════════════════════
-            SIDE B: JOB SEEKERS MANAGEMENT
+            5. JOB SEEKERS & APPLICATIONS MANAGEMENT
             ══════════════════════════════════════════ */}
-        {activeRole === 'jobseekers' && (
+        {activeSection === 'jobseekers' && (
           <div className="admin-view-container">
             {jobSeekerView === 'applications' ? (
               /* Live Job Applications Pipeline */
@@ -1309,9 +1760,13 @@ export const AdminPortal: React.FC = () => {
                       onChange={e => setAppStatusFilter(e.target.value)}
                     >
                       <option value="All">All Statuses ({applications.length})</option>
-                      <option value="Application Received">Application Received</option>
+                      <option value="New">New</option>
                       <option value="Under Review">Under Review</option>
                       <option value="Shortlisted">Shortlisted</option>
+                      <option value="Interview">Interview</option>
+                      <option value="Selected">Selected</option>
+                      <option value="Rejected">Rejected</option>
+                      <option value="Application Received">Application Received</option>
                       <option value="Interview Scheduled">Interview Scheduled</option>
                       <option value="Offer Extended">Offer Extended</option>
                       <option value="Placed">Placed</option>
@@ -1331,6 +1786,7 @@ export const AdminPortal: React.FC = () => {
                         <th>CV Used</th>
                         <th>Application Status</th>
                         <th>Candidate Note</th>
+                        <th>Internal Remarks</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -1363,9 +1819,13 @@ export const AdminPortal: React.FC = () => {
                               value={app.status}
                               onChange={e => handleApplicationStatusChange(app.id, e.target.value as AdminApplication['status'])}
                             >
-                              <option value="Application Received">Application Received</option>
+                              <option value="New">New</option>
                               <option value="Under Review">Under Review</option>
                               <option value="Shortlisted">Shortlisted</option>
+                              <option value="Interview">Interview</option>
+                              <option value="Selected">Selected</option>
+                              <option value="Rejected">Rejected</option>
+                              <option value="Application Received">Application Received</option>
                               <option value="Interview Scheduled">Interview Scheduled</option>
                               <option value="Offer Extended">Offer Extended</option>
                               <option value="Placed">Placed</option>
@@ -1376,6 +1836,23 @@ export const AdminPortal: React.FC = () => {
                             <div className="admin-notes-cell" title={app.candidateNote}>
                               {app.candidateNote || '—'}
                             </div>
+                          </td>
+                          <td>
+                            <button
+                              type="button"
+                              className="admin-btn-action-small"
+                              onClick={() => {
+                                setRemarksModalApp(app);
+                                setRemarksDraft(app.adminRemarks || '');
+                              }}
+                            >
+                              <MessageSquare size={13} /> {app.adminRemarks ? 'Edit' : 'Add'}
+                            </button>
+                            {app.adminRemarks && (
+                              <span className="cand-sub-text" style={{ display: 'block', marginTop: '4px' }}>
+                                {app.adminRemarks.slice(0, 50)}{app.adminRemarks.length > 50 ? '…' : ''}
+                              </span>
+                            )}
                           </td>
                         </tr>
                       ))}
@@ -1608,6 +2085,202 @@ export const AdminPortal: React.FC = () => {
                 </div>
               </div>
             )}
+          </div>
+        )}
+
+        {/* MODAL: ADD / EDIT JOB VACANCY */}
+        {showJobModal && (
+          <div className="admin-modal-overlay" onClick={() => setShowJobModal(false)}>
+            <div className="admin-modal-card" onClick={e => e.stopPropagation()}>
+              <div className="admin-modal-head">
+                <h3>{jobForm.id ? 'Edit Job Vacancy' : 'Add New Job Vacancy'}</h3>
+                <button type="button" className="admin-btn-action-small" onClick={() => setShowJobModal(false)}>✕</button>
+              </div>
+              <form onSubmit={handleSaveJobModal} className="admin-modal-form">
+                <div className="admin-modal-grid2">
+                  <div>
+                    <label className="admin-modal-label">Job Title *</label>
+                    <input
+                      type="text"
+                      className="admin-modal-input"
+                      value={jobForm.title}
+                      onChange={e => setJobForm({ ...jobForm, title: e.target.value })}
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="admin-modal-label">Sector *</label>
+                    <select
+                      className="admin-modal-input"
+                      value={jobForm.sector}
+                      onChange={e => setJobForm({ ...jobForm, sector: e.target.value })}
+                    >
+                      <option value="Care homes">Care homes</option>
+                      <option value="Healthcare">Healthcare</option>
+                      <option value="Supported living">Supported living</option>
+                      <option value="Corporate">Corporate</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="admin-modal-label">Location *</label>
+                    <input
+                      type="text"
+                      className="admin-modal-input"
+                      value={jobForm.location}
+                      onChange={e => setJobForm({ ...jobForm, location: e.target.value })}
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="admin-modal-label">Employer / Facility Name</label>
+                    <input
+                      type="text"
+                      className="admin-modal-input"
+                      value={jobForm.companyName}
+                      onChange={e => setJobForm({ ...jobForm, companyName: e.target.value })}
+                    />
+                  </div>
+                  <div>
+                    <label className="admin-modal-label">Contract Type</label>
+                    <select
+                      className="admin-modal-input"
+                      value={jobForm.contract}
+                      onChange={e => setJobForm({ ...jobForm, contract: e.target.value })}
+                    >
+                      <option value="Permanent">Permanent</option>
+                      <option value="Temporary cover">Temporary cover</option>
+                      <option value="Full-time">Full-time</option>
+                      <option value="Part-time">Part-time</option>
+                      <option value="Block booking">Block booking</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="admin-modal-label">Pay Rate</label>
+                    <input
+                      type="text"
+                      className="admin-modal-input"
+                      placeholder="e.g. £15.50 – £18.00 / hr"
+                      value={jobForm.pay}
+                      onChange={e => setJobForm({ ...jobForm, pay: e.target.value })}
+                    />
+                  </div>
+                  <div>
+                    <label className="admin-modal-label">Working Pattern / Shift</label>
+                    <input
+                      type="text"
+                      className="admin-modal-input"
+                      placeholder="e.g. Days / Nights · 37.5 hrs"
+                      value={jobForm.workingPattern}
+                      onChange={e => setJobForm({ ...jobForm, workingPattern: e.target.value })}
+                    />
+                  </div>
+                  <div>
+                    <label className="admin-modal-label">Visibility Status</label>
+                    <select
+                      className="admin-modal-input"
+                      value={jobForm.status}
+                      onChange={e => setJobForm({ ...jobForm, status: e.target.value as JobFormState['status'] })}
+                    >
+                      <option value="Active">Published (Active)</option>
+                      <option value="Paused">Unpublished (Paused)</option>
+                      <option value="Filled">Filled</option>
+                    </select>
+                  </div>
+                </div>
+                <div>
+                  <label className="admin-modal-label">Role Summary / Description</label>
+                  <textarea
+                    className="admin-modal-textarea"
+                    value={jobForm.summary}
+                    onChange={e => setJobForm({ ...jobForm, summary: e.target.value })}
+                  />
+                </div>
+                <div>
+                  <label className="admin-modal-label">Key Responsibilities (one per line)</label>
+                  <textarea
+                    className="admin-modal-textarea"
+                    value={jobForm.whatRoleInvolvesText}
+                    onChange={e => setJobForm({ ...jobForm, whatRoleInvolvesText: e.target.value })}
+                  />
+                </div>
+                <div>
+                  <label className="admin-modal-label">Candidate Requirements (one per line)</label>
+                  <textarea
+                    className="admin-modal-textarea"
+                    value={jobForm.whatYouBringText}
+                    onChange={e => setJobForm({ ...jobForm, whatYouBringText: e.target.value })}
+                  />
+                </div>
+                <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.88rem' }}>
+                  <input
+                    type="checkbox"
+                    checked={jobForm.urgentCover}
+                    onChange={e => setJobForm({ ...jobForm, urgentCover: e.target.checked })}
+                  />
+                  <span>Mark as Urgent Cover / Featured Vacancy</span>
+                </label>
+                <div className="admin-modal-footer">
+                  <button type="button" className="admin-btn-cancel" onClick={() => setShowJobModal(false)}>Cancel</button>
+                  <button type="submit" className="admin-btn-primary" disabled={isSavingJob}>
+                    {isSavingJob ? 'Saving…' : (jobForm.id ? 'Save Changes' : 'Create Vacancy')}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {/* MODAL: APPLICATION INTERNAL REMARKS */}
+        {remarksModalApp && (
+          <div className="admin-modal-overlay" onClick={() => setRemarksModalApp(null)}>
+            <div className="admin-modal-card" onClick={e => e.stopPropagation()}>
+              <div className="admin-modal-head">
+                <h3>Internal Remarks — {remarksModalApp.candidateName}</h3>
+                <button type="button" className="admin-btn-action-small" onClick={() => setRemarksModalApp(null)}>✕</button>
+              </div>
+              <form onSubmit={handleSaveApplicationRemarks} className="admin-modal-form">
+                <p style={{ margin: 0, fontSize: '0.86rem', color: '#475569' }}>
+                  Role: <strong>{remarksModalApp.jobTitle}</strong> ({remarksModalApp.status}). Visible to administrators only.
+                </p>
+                <textarea
+                  className="admin-modal-textarea"
+                  placeholder="Enter screening feedback, interview notes, or placement remarks…"
+                  value={remarksDraft}
+                  onChange={e => setRemarksDraft(e.target.value)}
+                />
+                <div className="admin-modal-footer">
+                  <button type="button" className="admin-btn-cancel" onClick={() => setRemarksModalApp(null)}>Cancel</button>
+                  <button type="submit" className="admin-btn-primary">Save Remarks</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {/* MODAL: ENQUIRY INTERNAL NOTES */}
+        {enquiryNotesTarget && (
+          <div className="admin-modal-overlay" onClick={() => setEnquiryNotesTarget(null)}>
+            <div className="admin-modal-card" onClick={e => e.stopPropagation()}>
+              <div className="admin-modal-head">
+                <h3>Internal Notes — {enquiryNotesTarget.referenceCode}</h3>
+                <button type="button" className="admin-btn-action-small" onClick={() => setEnquiryNotesTarget(null)}>✕</button>
+              </div>
+              <form onSubmit={handleSaveEnquiryNotes} className="admin-modal-form">
+                <p style={{ margin: 0, fontSize: '0.86rem', color: '#475569' }}>
+                  {enquiryNotesTarget.organisationName || enquiryNotesTarget.fullName} ({enquiryNotesTarget.email})
+                </p>
+                <textarea
+                  className="admin-modal-textarea"
+                  placeholder="Record follow-up calls, assigned consultant, or internal notes…"
+                  value={enquiryNotesDraft}
+                  onChange={e => setEnquiryNotesDraft(e.target.value)}
+                />
+                <div className="admin-modal-footer">
+                  <button type="button" className="admin-btn-cancel" onClick={() => setEnquiryNotesTarget(null)}>Cancel</button>
+                  <button type="submit" className="admin-btn-primary">Save Notes</button>
+                </div>
+              </form>
+            </div>
           </div>
         )}
       </main>

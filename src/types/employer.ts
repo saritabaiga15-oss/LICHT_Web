@@ -136,6 +136,7 @@ export interface EmployerContextType {
   isEmployerAuthenticated: boolean;
   isEmployerLoading: boolean;
   employerLogin: (email: string, password: string) => Promise<EmployerLoginResult>;
+  completeExternalEmployerSession: (token: string) => Promise<EmployerLoginResult>;
   registerEmployer: (data: Partial<EmployerAccount>, password: string) => Promise<EmployerRegistrationResult>;
   updateEmployerProfile: (data: Partial<EmployerAccount>) => Promise<EmployerActionResult>;
   employerLogout: () => void;

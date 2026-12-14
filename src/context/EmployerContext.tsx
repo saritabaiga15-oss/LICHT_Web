@@ -224,6 +224,17 @@ export const EmployerProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
   };
 
+  const completeExternalEmployerSession = async (token: string): Promise<EmployerLoginResult> => {
+    try {
+      setToken('employer', token);
+      await loadEmployerData();
+      return { success: true, status: 'OK' };
+    } catch (err) {
+      setToken('employer', null);
+      return { success: false, status: 'INVALID', message: errorMessage(err, 'Could not load employer dashboard.') };
+    }
+  };
+
   const registerEmployer = async (data: Partial<EmployerAccount>, password: string): Promise<EmployerRegistrationResult> => {
     // Errors propagate to the caller so the form can show them
     const res = await apiEmployerRegister({
@@ -311,6 +322,7 @@ export const EmployerProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         isEmployerAuthenticated: Boolean(employer),
         isEmployerLoading,
         employerLogin,
+        completeExternalEmployerSession,
         registerEmployer,
         updateEmployerProfile,
         employerLogout,
