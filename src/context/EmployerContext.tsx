@@ -7,6 +7,7 @@ import {
   EmployerContextType,
   EmployerLoginResult,
   EmployerActionResult,
+  InterviewDetailsInput,
   EmployerRegistrationResult,
   EmployerUploadedDoc,
   NewJobInput
@@ -100,7 +101,9 @@ const mapApplicant = (a: any): EmployerApplicant => ({
   experienceYears: Number(a.experienceYears) || 0,
   currentRole: s(a.currentRole),
   cvFileName: s(a.cvUsed),
-  coverNote: s(a.notes) || undefined
+  coverNote: s(a.notes) || undefined,
+  interviewSlots: s(a.interviewSlots).split('\n').map(x => x.trim()).filter(Boolean),
+  interviewDetails: s(a.interviewDetails) || undefined
 });
 
 const mapJob = (j: any, applicants: EmployerApplicant[]): EmployerJobListing => ({
@@ -284,17 +287,29 @@ export const EmployerProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       setJobListings(prev => prev.map(j => (j.id === jobId ? { ...j, status } : j)));
     }, 'Could not update the vacancy.');
 
-  const updateApplicantStatus = (jobId: string, applicantId: string, status: EmployerApplicant['status']) =>
-    run(async () => {
-      await apiUpdateApplicantStatus(jobId, applicantId, status);
+  const updateApplicantStatus = async (
+    jobId: string,
+    applicantId: string,
+    status: EmployerApplicant['status'],
+    interview?: InterviewDetailsInput
+  ): Promise<EmployerActionResult> => {
+    let email: string | undefined;
+    const res = await run(async () => {
+      const data = await apiUpdateApplicantStatus(jobId, applicantId, status, interview);
+      email = data?.email;
+      const changes: Partial<EmployerApplicant> = interview
+        ? { status, interviewSlots: interview.slots, interviewDetails: interview.details || undefined }
+        : { status };
       setJobListings(prev =>
         prev.map(job =>
           job.id !== jobId
             ? job
-            : { ...job, applicants: job.applicants.map(app => (app.id === applicantId ? { ...app, status } : app)) }
+            : { ...job, applicants: job.applicants.map(app => (app.id === applicantId ? { ...app, ...changes } : app)) }
         )
       );
     }, 'Could not update the applicant.');
+    return { ...res, email };
+  };
 
   const downloadApplicantCv = (jobId: string, applicantId: string, fileName?: string) =>
     run(() => apiDownloadApplicantCv(jobId, applicantId, fileName), 'Could not download the CV.');

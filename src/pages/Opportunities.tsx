@@ -122,7 +122,6 @@ export const Opportunities: React.FC = () => {
             <span>Find a job</span>
           </nav>
 
-          <div className="figma-eyebrow">Candidates / Find a job</div>
           <h1 className="opportunities-hero__title">
             Find work that feels right.
           </h1>
@@ -301,10 +300,6 @@ export const Opportunities: React.FC = () => {
                     <h3 className="job-card__title">{job.title}</h3>
 
                     <div className="job-card__meta">
-                      <span className="job-meta-item">
-                        <MapPin size={15} className="job-meta-icon" />
-                        {job.location}
-                      </span>
                       <span className="job-meta-item">
                         <Briefcase size={15} className="job-meta-icon" />
                         {job.contract}

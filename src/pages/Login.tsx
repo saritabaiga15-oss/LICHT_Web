@@ -13,6 +13,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { BrandLogo } from '../components/common/BrandLogo';
 import { KingsChatButton } from '../components/common/KingsChatButton';
+import { EmployerLoginNote } from '../components/common/EmployerLoginNote';
 import './Login.css';
 
 export const Login: React.FC = () => {
@@ -213,6 +214,8 @@ export const Login: React.FC = () => {
               Create a candidate profile ↗
             </Link>
           </div>
+
+          <EmployerLoginNote />
         </div>
       </div>
     </div>

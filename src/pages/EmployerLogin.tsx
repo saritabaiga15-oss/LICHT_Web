@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Building2,
@@ -51,6 +51,11 @@ export const EmployerLogin: React.FC<EmployerLoginProps> = ({ initialTab = 'sign
   // Registration Multi-Step State
   const [regStep, setRegStep] = useState<1 | 2 | 3>(1);
   const [regSubmitted, setRegSubmitted] = useState(false);
+
+  // The registration confirmation is its own screen: start it at the top of the page
+  useEffect(() => {
+    if (regSubmitted) window.scrollTo(0, 0);
+  }, [regSubmitted]);
   const [regOrgName, setRegOrgName] = useState('');
   const [regCompanyNumber, setRegCompanyNumber] = useState('');
   const [regFacilityType, setRegFacilityType] = useState('Specialist Dementia & Residential Nursing Home');
@@ -263,8 +268,9 @@ export const EmployerLogin: React.FC<EmployerLoginProps> = ({ initialTab = 'sign
 
   return (
     <div className="emp-login-page">
-      <div className="container emp-login-container">
-        {/* Left Column: B2B Brand Pitch */}
+      <div className={`container emp-login-container${regSubmitted ? ' emp-login-container--confirmation' : ''}`}>
+        {/* Left Column: B2B Brand Pitch (hidden on the registration confirmation screen) */}
+        {!regSubmitted && (
         <div className="emp-login-intro">
           <div className="emp-badge">
             <Building2 size={15} />
@@ -315,11 +321,13 @@ export const EmployerLogin: React.FC<EmployerLoginProps> = ({ initialTab = 'sign
             </Link>
           </div>
         </div>
+        )}
 
         {/* Right Column: Portal Card with Tabs */}
         <div className="emp-login-card-wrap">
           <div className="emp-login-card">
-            {/* Tab Header */}
+            {/* Tab Header (hidden on the registration confirmation screen) */}
+            {!regSubmitted && (
             <div className="emp-auth-tabs">
               <button
                 type="button"
@@ -336,6 +344,7 @@ export const EmployerLogin: React.FC<EmployerLoginProps> = ({ initialTab = 'sign
                 Register Your Company
               </button>
             </div>
+            )}
 
             {/* TAB 1: SIGN IN */}
             {activeTab === 'signin' && (
@@ -436,7 +445,7 @@ export const EmployerLogin: React.FC<EmployerLoginProps> = ({ initialTab = 'sign
             )}
 
             {/* TAB 2: REGISTER YOUR COMPANY (MULTI-STEP ONBOARDING) */}
-            {activeTab === 'register' && (
+            {activeTab === 'register' && !regSubmitted && (
               <div className="emp-auth-pane">
                 <div className="emp-card-header">
                   <h2 className="emp-card-title">Register Your Healthcare Company</h2>
@@ -841,36 +850,6 @@ export const EmployerLogin: React.FC<EmployerLoginProps> = ({ initialTab = 'sign
                   </form>
                 )}
 
-                {/* Registration Submitted Confirmation */}
-                {activeTab === 'register' && regSubmitted && (
-                  <div className="emp-submitted-confirmation">
-                    <div className="emp-submitted-icon">
-                      <CheckCircle2 size={48} />
-                    </div>
-                    <h3>Application Sent for Verification</h3>
-                    <p>
-                      Thank you, <strong>{regContactName || regOrgName}</strong>. Your company registration for <strong>{regOrgName}</strong> has been submitted to the LICHT Admin Compliance Desk.
-                    </p>
-                    <p className="emp-submitted-sub">
-                      Our team will review your details and documents and verify your organisation. We'll contact you at <strong>{regWorkEmail}</strong> once your account is approved — you can then sign in. This typically takes 1–2 business days.
-                    </p>
-                    {regDocWarning && (
-                      <div className="emp-error-box" role="alert">
-                        <span>{regDocWarning}</span>
-                      </div>
-                    )}
-                    <div className="emp-submitted-actions">
-                      <button
-                        type="button"
-                        className="btn-pill-green"
-                        onClick={() => { setActiveTab('signin'); setRegSubmitted(false); setRegDocWarning(''); setRegError(''); }}
-                      >
-                        Back to Sign In <ArrowRight size={16} />
-                      </button>
-                    </div>
-                  </div>
-                )}
-
                 <div className="emp-card-footer">
                   <p>
                     Already have an employer account?{' '}
@@ -882,6 +861,36 @@ export const EmployerLogin: React.FC<EmployerLoginProps> = ({ initialTab = 'sign
                       Sign in here ↗
                     </button>
                   </p>
+                </div>
+              </div>
+            )}
+
+            {/* Registration Submitted Confirmation */}
+            {activeTab === 'register' && regSubmitted && (
+              <div className="emp-auth-pane emp-submitted-confirmation">
+                <div className="emp-submitted-icon">
+                  <CheckCircle2 size={48} />
+                </div>
+                <h3>Application Sent for Verification</h3>
+                <p>
+                  Thank you, <strong>{regContactName || regOrgName}</strong>. Your company registration for <strong>{regOrgName}</strong> has been submitted to the LICHT Admin Compliance Desk.
+                </p>
+                <p className="emp-submitted-sub">
+                  Our team will review your details and documents and verify your organisation. We'll contact you at <strong>{regWorkEmail}</strong> once your account is approved — you can then sign in. This typically takes 1–2 business days.
+                </p>
+                {regDocWarning && (
+                  <div className="emp-error-box" role="alert">
+                    <span>{regDocWarning}</span>
+                  </div>
+                )}
+                <div className="emp-submitted-actions">
+                  <button
+                    type="button"
+                    className="btn-pill-green"
+                    onClick={() => { setActiveTab('signin'); setRegSubmitted(false); setRegStep(1); setRegDocWarning(''); setRegError(''); }}
+                  >
+                    Back to Sign In <ArrowRight size={16} />
+                  </button>
                 </div>
               </div>
             )}

@@ -11,6 +11,7 @@ import {
   Loader2,
   MessageSquare
 } from 'lucide-react';
+import { EmployerLoginNote } from '../components/common/EmployerLoginNote';
 import './Contact.css';
 import { submitContactForm } from '../services/api';
 
@@ -287,10 +288,7 @@ export const Contact: React.FC = () => {
               </div>
             </div>
 
-            <Link to="/find-an-employee" className="contact-hire-note">
-              <span className="contact-hire-note__label">Looking for staff?</span>
-              <span className="contact-hire-note__text">Tell us about the employee you need →</span>
-            </Link>
+            <EmployerLoginNote />
           </div>
 
           <div className="contact-form-card contact-help-form-card">

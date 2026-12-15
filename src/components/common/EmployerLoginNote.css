@@ -1,0 +1,31 @@
+/* "Looking for an employee?" box shown to job seekers (Contact page, candidate login) */
+.employer-login-note {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 20px;
+  padding: 16px 20px;
+  border-radius: 14px;
+  background: rgba(168, 133, 56, 0.08);
+  border: 1px solid rgba(168, 133, 56, 0.2);
+  text-decoration: none;
+  transition: border-color 0.2s ease;
+}
+
+.employer-login-note:hover {
+  border-color: #a88538;
+}
+
+.employer-login-note__label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #7d6023;
+}
+
+.employer-login-note__text {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--color-brand-spruce, #0a222c);
+}

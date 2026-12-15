@@ -55,10 +55,6 @@ export const About: React.FC = () => {
             <span className="figma-gold-dash" />
             <span>ABOUT LICHT</span>
           </div>
-          <h1 className="about-hero-title">
-            Recruitment with a Professional, <br />
-            <span className="hero-text-gold">People-Focused Approach</span>
-          </h1>
           <p className="about-hero-lead">
             LICHT Recruitment Services Limited supports recruitment needs across care homes and healthcare providers throughout the United Kingdom.
           </p>

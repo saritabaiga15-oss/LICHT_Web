@@ -30,6 +30,9 @@ export interface EmployerApplicant {
   cvFileName: string;
   matchScore?: number;
   coverNote?: string;
+  /** Interview options sent to the candidate, "yyyy-MM-ddTHH:mm" (UK time) */
+  interviewSlots?: string[];
+  interviewDetails?: string;
   skills?: string[];
   education?: string[];
   certifications?: string[];
@@ -123,6 +126,13 @@ export interface EmployerLoginResult {
 export interface EmployerActionResult {
   success: boolean;
   message?: string;
+  /** For status changes: whether the candidate was emailed (SENT, NOT_NEEDED, NOT_CONFIGURED, FAILED) */
+  email?: string;
+}
+
+export interface InterviewDetailsInput {
+  slots: string[];
+  details?: string;
 }
 
 export interface EmployerRegistrationResult {
@@ -144,7 +154,7 @@ export interface EmployerContextType {
   jobListings: EmployerJobListing[];
   postNewJob: (job: NewJobInput) => Promise<EmployerActionResult>;
   updateJobStatus: (jobId: string, status: EmployerJobListing['status']) => Promise<EmployerActionResult>;
-  updateApplicantStatus: (jobId: string, applicantId: string, status: EmployerApplicantStatus) => Promise<EmployerActionResult>;
+  updateApplicantStatus: (jobId: string, applicantId: string, status: EmployerApplicantStatus, interview?: InterviewDetailsInput) => Promise<EmployerActionResult>;
   downloadApplicantCv: (jobId: string, applicantId: string, fileName?: string) => Promise<EmployerActionResult>;
   downloadDocument: (docId: string, fileName?: string) => Promise<EmployerActionResult>;
   talentPool: TalentCandidate[];

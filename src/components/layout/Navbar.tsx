@@ -36,7 +36,6 @@ export const Navbar: React.FC = () => {
     location.pathname.startsWith('/employers');
   const isAboutActive = location.pathname.startsWith('/about');
   const isContactActive = location.pathname.startsWith('/contact');
-  const isFindEmployeeActive = location.pathname.startsWith('/find-an-employee');
 
   return (
     <header className="site-header" role="banner">
@@ -71,14 +70,6 @@ export const Navbar: React.FC = () => {
                 className={`nav-item ${isFindAJobActive ? 'nav-item--active' : ''}`}
               >
                 Find a job
-              </NavLink>
-            </li>
-            <li>
-              <NavLink 
-                to="/find-an-employee" 
-                className={({ isActive }) => `nav-item ${isActive || isFindEmployeeActive ? 'nav-item--active' : ''}`}
-              >
-                Find an employee
               </NavLink>
             </li>
             <li>
@@ -164,9 +155,6 @@ export const Navbar: React.FC = () => {
               </Link>
               <Link to="/about" className={`mobile-nav-link ${isAboutActive ? 'active' : ''}`}>
                 <span>About LICHT</span>
-              </Link>
-              <Link to="/find-an-employee" className={`mobile-nav-link ${isFindEmployeeActive ? 'active' : ''}`}>
-                <span>Find an employee</span>
               </Link>
               <Link to="/contact" className={`mobile-nav-link ${isContactActive ? 'active' : ''}`}>
                 <span>Contact us</span>
