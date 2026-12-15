@@ -105,6 +105,10 @@ export const KingsChatButton: React.FC<KingsChatButtonProps> = ({
         <span>{isLoading ? 'Signing in with KingsChat…' : label}</span>
       </button>
 
+      <p className="kc-oauth-tip">
+        Tip: In the KingsChat popup, stay on the <strong>Phone</strong> tab (country code + phone number) rather than &ldquo;Username or email&rdquo;.
+      </p>
+
       {errorMsg && (
         <div className="kc-oauth-error" role="alert">
           <span>{errorMsg}</span>
