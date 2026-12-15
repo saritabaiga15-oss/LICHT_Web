@@ -128,9 +128,8 @@ export interface EmployerLoginResult {
 export interface EmployerActionResult {
   success: boolean;
   message?: string;
-  /** For status changes: whether the candidate was emailed (SENT, NOT_NEEDED, NOT_CONFIGURED, FAILED) */
-  email?: string;
-  emailMessage?: string;
+  inAppNotified?: boolean;
+  adminNotificationRef?: string;
 }
 
 export interface InterviewDetailsInput {

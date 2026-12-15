@@ -270,10 +270,24 @@ export const Profile: React.FC = () => {
   const savedVacanciesList = liveJobs.filter(v => user.savedJobs.includes(v.id) || user.savedJobs.includes(v.dbId || ''));
   const fullyVerified = user.dbsVerified && user.rightToWorkVerified;
 
-  // Count active applications
+  // Count active applications & scheduled interviews
   const inReviewCount = user.appliedJobs.filter(
     a => a.status === 'Interview Scheduled' || a.status === 'Under Review' || a.status === 'Shortlisted'
   ).length;
+  const scheduledInterviews = user.appliedJobs.filter(a => a.status === 'Interview Scheduled');
+
+  const formatInterviewSlot = (slot: string) => {
+    const d = new Date(slot);
+    if (Number.isNaN(d.getTime())) return slot;
+    return d.toLocaleString('en-GB', {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit'
+    });
+  };
 
   return (
     <div className="profile-page">
@@ -386,6 +400,60 @@ export const Profile: React.FC = () => {
             <span className="metric-lbl">Saved CV Document</span>
           </div>
         </section>
+
+        {/* 2A. CANDIDATE IN-APP INTERVIEW NOTIFICATIONS */}
+        {scheduledInterviews.length > 0 && (
+          <section className="profile-interview-alert" role="status" aria-live="polite">
+            <div className="profile-interview-alert-head">
+              <div className="profile-interview-alert-badge">
+                <Calendar size={16} />
+                <span>
+                  {scheduledInterviews.length === 1
+                    ? 'Interview Scheduled Notification'
+                    : `${scheduledInterviews.length} Interviews Scheduled`}
+                </span>
+              </div>
+            </div>
+            <div className="profile-interview-alert-list">
+              {scheduledInterviews.map(iv => (
+                <div key={iv.id} className="profile-interview-alert-item">
+                  <div className="profile-interview-alert-title">
+                    <strong>{iv.jobTitle}</strong> · {iv.companyName}
+                  </div>
+                  <div className="profile-interview-alert-meta">
+                    {iv.interviewSlots && iv.interviewSlots.length > 0 && (
+                      <span>
+                        <strong>When:</strong> {iv.interviewSlots.map(formatInterviewSlot).join(' / ')} (UK time)
+                      </span>
+                    )}
+                    {iv.interviewMode && (
+                      <span>
+                        <strong>Mode:</strong> {iv.interviewMode}
+                      </span>
+                    )}
+                    {iv.interviewLocation && (
+                      <span>
+                        <strong>{iv.interviewMode === 'Online' ? 'Meeting Link:' : 'Location:'}</strong>{' '}
+                        {/^https?:\/\//i.test(iv.interviewLocation) ? (
+                          <a href={iv.interviewLocation} target="_blank" rel="noopener noreferrer">
+                            {iv.interviewLocation}
+                          </a>
+                        ) : (
+                          iv.interviewLocation
+                        )}
+                      </span>
+                    )}
+                    {iv.interviewDetails && (
+                      <span>
+                        <strong>Instructions:</strong> {iv.interviewDetails}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
 
         {/* 2B. LOOK FOR AN EMPLOYEE BANNER */}
         <div className="profile-employer-banner">
@@ -517,6 +585,41 @@ export const Profile: React.FC = () => {
                               <span className="app-meta-dot">·</span>
                               <span className="app-meta-tag pay-tag">{app.pay}</span>
                             </div>
+                            {app.status === 'Interview Scheduled' &&
+                              (app.interviewSlots?.length || app.interviewMode || app.interviewLocation || app.interviewDetails) && (
+                              <div className="app-interview-box">
+                                <div className="app-interview-box-title">
+                                  <Calendar size={14} /> Scheduled Interview Details
+                                </div>
+                                {app.interviewSlots && app.interviewSlots.length > 0 && (
+                                  <div className="app-interview-line">
+                                    <strong>Date &amp; Time:</strong> {app.interviewSlots.map(formatInterviewSlot).join(' | ')} (UK time)
+                                  </div>
+                                )}
+                                {app.interviewMode && (
+                                  <div className="app-interview-line">
+                                    <strong>Mode:</strong> {app.interviewMode}
+                                  </div>
+                                )}
+                                {app.interviewLocation && (
+                                  <div className="app-interview-line">
+                                    <strong>{app.interviewMode === 'Online' ? 'Meeting Link:' : 'Location:'}</strong>{' '}
+                                    {/^https?:\/\//i.test(app.interviewLocation) ? (
+                                      <a href={app.interviewLocation} target="_blank" rel="noopener noreferrer">
+                                        {app.interviewLocation}
+                                      </a>
+                                    ) : (
+                                      app.interviewLocation
+                                    )}
+                                  </div>
+                                )}
+                                {app.interviewDetails && (
+                                  <div className="app-interview-line">
+                                    <strong>Instructions:</strong> {app.interviewDetails}
+                                  </div>
+                                )}
+                              </div>
+                            )}
                             {app.notes && (
                               <div className="app-notes-box">
                                 <span className="app-notes-label">Employer Update:</span> {app.notes}

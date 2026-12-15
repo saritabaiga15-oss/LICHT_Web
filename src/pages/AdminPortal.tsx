@@ -129,6 +129,10 @@ interface AdminApplication {
   cvFileName: string;
   candidateNote?: string;
   adminRemarks?: string;
+  interviewSlots?: string;
+  interviewMode?: string;
+  interviewLocation?: string;
+  interviewDetails?: string;
 }
 
 interface AdminJobRecord extends EmployerJobListing {
@@ -198,7 +202,11 @@ const mapAdminApplication = (a: any): AdminApplication => ({
   status: (str(a.status) || 'New') as AdminApplication['status'],
   cvFileName: str(a.cvUsed),
   candidateNote: str(a.notes) || undefined,
-  adminRemarks: str(a.adminRemarks)
+  adminRemarks: str(a.adminRemarks),
+  interviewSlots: str(a.interviewSlots) || undefined,
+  interviewMode: str(a.interviewMode) || undefined,
+  interviewLocation: str(a.interviewLocation) || undefined,
+  interviewDetails: str(a.interviewDetails) || undefined
 });
 
 interface JobFormState {
@@ -674,6 +682,7 @@ export const AdminPortal: React.FC = () => {
 
   const employerEnquiries = enquiries.filter(e => e.type === 'EMPLOYER_STAFFING');
   const contactEnquiries = enquiries.filter(e => e.type === 'CONTACT');
+  const interviewNotifications = enquiries.filter(e => e.type === 'INTERVIEW_SCHEDULED');
   const filteredEmployerEnquiries = employerEnquiries.filter(enq => {
     const enqStatus = enq.status || 'New';
     if (enquiryStatusFilter !== 'ALL' && enqStatus !== enquiryStatusFilter) return false;
@@ -1124,6 +1133,70 @@ export const AdminPortal: React.FC = () => {
                   <span className="admin-stat-label">Contact Enquiries</span>
                 </div>
               </div>
+            </div>
+
+            <div className="admin-dash-panel" style={{ marginBottom: '20px' }}>
+              <div className="admin-dash-panel-head">
+                <h2 className="admin-dash-panel-title">
+                  <Calendar size={17} style={{ marginRight: '8px', verticalAlign: 'text-bottom' }} />
+                  Scheduled Interview Notifications ({interviewNotifications.length})
+                </h2>
+                <button
+                  type="button"
+                  className="admin-btn-action-small"
+                  onClick={() => {
+                    setActiveSection('jobseekers');
+                    setJobSeekerView('applications');
+                    setAppStatusFilter('Interview Scheduled');
+                  }}
+                >
+                  View Scheduled Applications
+                </button>
+              </div>
+              {interviewNotifications.length === 0 ? (
+                <div className="admin-no-docs-note">
+                  No employer-scheduled interview notifications yet. When an employer schedules an interview, both the candidate and admin appear here automatically.
+                </div>
+              ) : (
+                <div className="admin-table-container">
+                  <table className="admin-table">
+                    <thead>
+                      <tr>
+                        <th>Reference</th>
+                        <th>Candidate</th>
+                        <th>Employer &amp; Role</th>
+                        <th>Mode &amp; Location / Link</th>
+                        <th>Schedule &amp; Instructions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {interviewNotifications.slice(0, 10).map((ntf: any) => (
+                        <tr key={ntf.id}>
+                          <td><strong>{ntf.referenceCode}</strong></td>
+                          <td>
+                            <strong>{ntf.fullName || 'Applicant'}</strong>
+                            <span className="cand-email">{ntf.email || '—'}</span>
+                            {ntf.telephone && <span className="cand-sub-text">{ntf.telephone}</span>}
+                          </td>
+                          <td>
+                            <strong>{ntf.organisationName || 'Employer'}</strong>
+                            <span className="cand-sub-text">{ntf.jobTitle || 'Role'}</span>
+                          </td>
+                          <td>
+                            <span>{ntf.workLocation || 'Offline'}</span>
+                            <span className="cand-sub-text">{fmtDate(str(ntf.createdAt))}</span>
+                          </td>
+                          <td>
+                            <div className="admin-notes-cell" style={{ whiteSpace: 'pre-line' }}>
+                              {ntf.message}
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
 
             <div className="admin-dash-panel">
@@ -1804,6 +1877,13 @@ export const AdminPortal: React.FC = () => {
                           <td>
                             <strong>{app.jobTitle}</strong>
                             <span className="cand-sub-text">{app.sector}</span>
+                            {app.status === 'Interview Scheduled' && app.interviewSlots && (
+                              <span className="cand-sub-text" style={{ color: '#027a48', fontWeight: 600 }}>
+                                {app.interviewMode ? `${app.interviewMode} · ` : ''}
+                                {app.interviewSlots.split('\n')[0]}
+                                {app.interviewLocation ? ` · ${app.interviewLocation}` : ''}
+                              </span>
+                            )}
                           </td>
                           <td>
                             <span>{app.employerName}</span>

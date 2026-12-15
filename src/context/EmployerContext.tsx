@@ -295,12 +295,12 @@ export const EmployerProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     status: EmployerApplicant['status'],
     interview?: InterviewDetailsInput
   ): Promise<EmployerActionResult> => {
-    let email: string | undefined;
-    let emailMessage: string | undefined;
+    let inAppNotified = false;
+    let adminNotificationRef: string | undefined;
     const res = await run(async () => {
       const data = await apiUpdateApplicantStatus(jobId, applicantId, status, interview);
-      email = data?.email;
-      emailMessage = data?.emailMessage;
+      inAppNotified = Boolean(data?.inAppNotified);
+      adminNotificationRef = data?.adminNotificationRef;
       const changes: Partial<EmployerApplicant> = interview
         ? {
             status,
@@ -318,7 +318,7 @@ export const EmployerProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         )
       );
     }, 'Could not update the applicant.');
-    return { ...res, email, emailMessage };
+    return { ...res, inAppNotified, adminNotificationRef };
   };
 
   const downloadApplicantCv = (jobId: string, applicantId: string, fileName?: string) =>

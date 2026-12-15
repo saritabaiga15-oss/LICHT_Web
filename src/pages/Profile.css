@@ -1480,3 +1480,93 @@
 .cv-card-meta-list {
   flex-wrap: wrap;
 }
+
+/* ===== In-app candidate interview notifications ===== */
+.profile-interview-alert {
+  background: #ecfdf3;
+  border: 1px solid #a6f4c5;
+  border-radius: var(--radius-xl, 18px);
+  padding: 20px 24px;
+  margin-bottom: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.profile-interview-alert-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.profile-interview-alert-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #027a48;
+}
+
+.profile-interview-alert-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.profile-interview-alert-item {
+  background: #ffffff;
+  border: 1px solid #d1fadf;
+  border-radius: 12px;
+  padding: 12px 16px;
+}
+
+.profile-interview-alert-title {
+  font-size: 0.96rem;
+  color: #142128;
+  margin-bottom: 6px;
+}
+
+.profile-interview-alert-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.86rem;
+  color: #344054;
+  line-height: 1.45;
+}
+
+.profile-interview-alert-meta a,
+.app-interview-line a {
+  color: #027a48;
+  font-weight: 600;
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+}
+
+.app-interview-box {
+  margin-top: 12px;
+  padding: 12px 14px;
+  background: #ecfdf3;
+  border: 1px solid #a6f4c5;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.app-interview-box-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #027a48;
+  margin-bottom: 2px;
+}
+
+.app-interview-line {
+  font-size: 0.85rem;
+  color: #142128;
+  line-height: 1.45;
+}

@@ -266,19 +266,13 @@ export const EmployerLanding: React.FC<EmployerLandingProps> = ({ initialSection
     candidateName: string,
     interview?: InterviewDetailsInput
   ) => {
-    setEmailWarning(null);
     const res = await updateApplicantStatus(jobId, applicantId, status, interview);
     if (!res.success) {
       showToast(res.message || 'Could not update the applicant.');
-    } else if (res.email === 'SENT') {
-      showToast(`${candidateName} is now "${status}". Notification email sent from info@lichtrecruitmentservices.com.`);
-    } else if (res.email === 'NOT_CONFIGURED' || res.email === 'FAILED') {
-      const detail = res.emailMessage ? ` (${res.emailMessage})` : '';
-      const warning = `${candidateName}'s interview/status was saved as "${status}", but the email notification could not be sent${detail}.`;
-      setEmailWarning(warning);
-      showToast(warning);
+    } else if (status === 'Interview Scheduled') {
+      showToast(`Interview scheduled for ${candidateName}. Candidate and LICHT Admin have been notified in-portal.`);
     } else {
-      showToast(`${candidateName} is now "${status}".`);
+      showToast(`${candidateName} is now "${status}". Candidate portal updated.`);
     }
     return res.success;
   };
@@ -291,12 +285,10 @@ export const EmployerLanding: React.FC<EmployerLandingProps> = ({ initialSection
     details: string;
   } | null>(null);
   const [interviewError, setInterviewError] = useState<string | null>(null);
-  const [emailWarning, setEmailWarning] = useState<string | null>(null);
   const [isSendingInterview, setIsSendingInterview] = useState(false);
 
   const openInterviewScheduler = (applicant: EmployerApplicant) => {
     setInterviewError(null);
-    setEmailWarning(null);
     setInterviewDraft({
       slots: applicant.interviewSlots && applicant.interviewSlots.length ? [...applicant.interviewSlots] : [''],
       mode: applicant.interviewMode || 'Offline',
@@ -309,7 +301,6 @@ export const EmployerLanding: React.FC<EmployerLandingProps> = ({ initialSection
     setSelectedApplicant(null);
     setInterviewDraft(null);
     setInterviewError(null);
-    setEmailWarning(null);
   };
 
   const nowForDateInput = () => {
@@ -1226,17 +1217,11 @@ export const EmployerLanding: React.FC<EmployerLandingProps> = ({ initialSection
                   </button>
                 </div>
 
-                {emailWarning && (
-                  <div className="emp-warning-box" role="alert">
-                    <span>{emailWarning}</span>
-                  </div>
-                )}
-
                 {/* Interview already arranged */}
                 {selectedApplicant.applicant.status === 'Interview Scheduled' && !interviewDraft &&
                   selectedApplicant.applicant.interviewSlots && selectedApplicant.applicant.interviewSlots.length > 0 && (
                   <div className="emp-interview-summary">
-                    <h4 className="emp-modal-sec-title">Interview times sent to the candidate</h4>
+                    <h4 className="emp-modal-sec-title">Scheduled interview details (notified in Candidate &amp; Admin portals)</h4>
                     <ul>
                       {selectedApplicant.applicant.interviewSlots.map(slot => (
                         <li key={slot}>{formatInterviewSlot(slot)} (UK time)</li>
@@ -1266,7 +1251,7 @@ export const EmployerLanding: React.FC<EmployerLandingProps> = ({ initialSection
                   <div className="emp-interview-scheduler">
                     <h4 className="emp-modal-sec-title">Schedule an interview</h4>
                     <p className="emp-modal-text">
-                      Choose the interview date/time (UK time), mode, and venue or link. {selectedApplicant.applicant.candidateName} will receive an email confirmation from info@lichtrecruitmentservices.com.
+                      Choose the interview date/time (UK time), mode, and venue or link. {selectedApplicant.applicant.candidateName} and the LICHT admin team will be notified directly in their portals.
                     </p>
                     {interviewError && (
                       <div className="emp-error-box" role="alert"><span>{interviewError}</span></div>
@@ -1354,7 +1339,7 @@ export const EmployerLanding: React.FC<EmployerLandingProps> = ({ initialSection
                     />
                     <div className="emp-modal-action-buttons">
                       <button type="button" className="btn-pill-green" disabled={isSendingInterview} onClick={sendInterviewInvitation}>
-                        {isSendingInterview ? 'Sending…' : 'Send interview invitation'}
+                        {isSendingInterview ? 'Scheduling…' : 'Schedule interview & notify'}
                       </button>
                       <button type="button" className="btn-pill-outline" onClick={() => { setInterviewDraft(null); setInterviewError(null); }}>
                         Cancel

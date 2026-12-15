@@ -94,7 +94,11 @@ const mapApplication = (a: any): JobApplication => ({
   appliedDate: formatDate(s(a.appliedDate)),
   status: (s(a.status) || 'Application Received') as JobApplication['status'],
   cvUsed: s(a.cvUsed),
-  notes: s(a.notes)
+  notes: s(a.notes),
+  interviewSlots: s(a.interviewSlots).split('\n').map(x => x.trim()).filter(Boolean),
+  interviewMode: s(a.interviewMode) || undefined,
+  interviewLocation: s(a.interviewLocation) || undefined,
+  interviewDetails: s(a.interviewDetails) || undefined
 });
 
 const errorMessage = (err: unknown, fallback: string) =>

@@ -39,6 +39,10 @@ export interface JobApplication {
   status: ApplicationStatus;
   cvUsed: string;
   notes?: string;
+  interviewSlots?: string[];
+  interviewMode?: string;
+  interviewLocation?: string;
+  interviewDetails?: string;
 }
 
 export type ExperienceLevel =
