@@ -103,6 +103,8 @@ const mapApplicant = (a: any): EmployerApplicant => ({
   cvFileName: s(a.cvUsed),
   coverNote: s(a.notes) || undefined,
   interviewSlots: s(a.interviewSlots).split('\n').map(x => x.trim()).filter(Boolean),
+  interviewMode: a.interviewMode === 'Online' || a.interviewMode === 'Offline' ? a.interviewMode : undefined,
+  interviewLocation: s(a.interviewLocation) || undefined,
   interviewDetails: s(a.interviewDetails) || undefined
 });
 
@@ -294,11 +296,19 @@ export const EmployerProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     interview?: InterviewDetailsInput
   ): Promise<EmployerActionResult> => {
     let email: string | undefined;
+    let emailMessage: string | undefined;
     const res = await run(async () => {
       const data = await apiUpdateApplicantStatus(jobId, applicantId, status, interview);
       email = data?.email;
+      emailMessage = data?.emailMessage;
       const changes: Partial<EmployerApplicant> = interview
-        ? { status, interviewSlots: interview.slots, interviewDetails: interview.details || undefined }
+        ? {
+            status,
+            interviewSlots: interview.slots,
+            interviewMode: interview.mode,
+            interviewLocation: interview.location || undefined,
+            interviewDetails: interview.details || undefined
+          }
         : { status };
       setJobListings(prev =>
         prev.map(job =>
@@ -308,7 +318,7 @@ export const EmployerProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         )
       );
     }, 'Could not update the applicant.');
-    return { ...res, email };
+    return { ...res, email, emailMessage };
   };
 
   const downloadApplicantCv = (jobId: string, applicantId: string, fileName?: string) =>

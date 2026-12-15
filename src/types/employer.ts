@@ -32,6 +32,8 @@ export interface EmployerApplicant {
   coverNote?: string;
   /** Interview options sent to the candidate, "yyyy-MM-ddTHH:mm" (UK time) */
   interviewSlots?: string[];
+  interviewMode?: 'Online' | 'Offline';
+  interviewLocation?: string;
   interviewDetails?: string;
   skills?: string[];
   education?: string[];
@@ -128,10 +130,13 @@ export interface EmployerActionResult {
   message?: string;
   /** For status changes: whether the candidate was emailed (SENT, NOT_NEEDED, NOT_CONFIGURED, FAILED) */
   email?: string;
+  emailMessage?: string;
 }
 
 export interface InterviewDetailsInput {
   slots: string[];
+  mode?: 'Online' | 'Offline';
+  location?: string;
   details?: string;
 }
 

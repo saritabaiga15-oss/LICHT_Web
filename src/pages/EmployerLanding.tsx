@@ -266,28 +266,41 @@ export const EmployerLanding: React.FC<EmployerLandingProps> = ({ initialSection
     candidateName: string,
     interview?: InterviewDetailsInput
   ) => {
+    setEmailWarning(null);
     const res = await updateApplicantStatus(jobId, applicantId, status, interview);
     if (!res.success) {
       showToast(res.message || 'Could not update the applicant.');
     } else if (res.email === 'SENT') {
-      showToast(`${candidateName} is now "${status}". We've emailed them to let them know.`);
+      showToast(`${candidateName} is now "${status}". Notification email sent from info@lichtrecruitmentservices.com.`);
     } else if (res.email === 'NOT_CONFIGURED' || res.email === 'FAILED') {
-      showToast(`${candidateName} is now "${status}", but the email to them could not be sent.`);
+      const detail = res.emailMessage ? ` (${res.emailMessage})` : '';
+      const warning = `${candidateName}'s interview/status was saved as "${status}", but the email notification could not be sent${detail}.`;
+      setEmailWarning(warning);
+      showToast(warning);
     } else {
       showToast(`${candidateName} is now "${status}".`);
     }
     return res.success;
   };
 
-  // Interview scheduler inside the applicant dossier: up to 3 date/time options + optional details
-  const [interviewDraft, setInterviewDraft] = useState<{ slots: string[]; details: string } | null>(null);
+  // Interview scheduler inside the applicant dossier: up to 3 date/time options, mode, link/location, and instructions
+  const [interviewDraft, setInterviewDraft] = useState<{
+    slots: string[];
+    mode: 'Online' | 'Offline';
+    location: string;
+    details: string;
+  } | null>(null);
   const [interviewError, setInterviewError] = useState<string | null>(null);
+  const [emailWarning, setEmailWarning] = useState<string | null>(null);
   const [isSendingInterview, setIsSendingInterview] = useState(false);
 
   const openInterviewScheduler = (applicant: EmployerApplicant) => {
     setInterviewError(null);
+    setEmailWarning(null);
     setInterviewDraft({
       slots: applicant.interviewSlots && applicant.interviewSlots.length ? [...applicant.interviewSlots] : [''],
+      mode: applicant.interviewMode || 'Offline',
+      location: applicant.interviewLocation || '',
       details: applicant.interviewDetails || ''
     });
   };
@@ -296,6 +309,7 @@ export const EmployerLanding: React.FC<EmployerLandingProps> = ({ initialSection
     setSelectedApplicant(null);
     setInterviewDraft(null);
     setInterviewError(null);
+    setEmailWarning(null);
   };
 
   const nowForDateInput = () => {
@@ -320,18 +334,36 @@ export const EmployerLanding: React.FC<EmployerLandingProps> = ({ initialSection
       setInterviewError('Interview dates must be in the future.');
       return;
     }
+    const cleanLocation = interviewDraft.location.trim();
+    if (!cleanLocation) {
+      setInterviewError(
+        interviewDraft.mode === 'Online'
+          ? 'Please enter the online meeting link (e.g. Microsoft Teams, Zoom, or Google Meet URL).'
+          : 'Please enter the interview location or address.'
+      );
+      return;
+    }
     setInterviewError(null);
     setIsSendingInterview(true);
     const { job, applicant } = selectedApplicant;
     const ok = await handleStatusChange(job.id, applicant.id, 'Interview Scheduled', applicant.candidateName, {
       slots,
+      mode: interviewDraft.mode,
+      location: cleanLocation,
       details: interviewDraft.details.trim()
     });
     setIsSendingInterview(false);
     if (ok) {
       setSelectedApplicant({
         job,
-        applicant: { ...applicant, status: 'Interview Scheduled', interviewSlots: slots, interviewDetails: interviewDraft.details.trim() || undefined }
+        applicant: {
+          ...applicant,
+          status: 'Interview Scheduled',
+          interviewSlots: slots,
+          interviewMode: interviewDraft.mode,
+          interviewLocation: cleanLocation,
+          interviewDetails: interviewDraft.details.trim() || undefined
+        }
       });
       setInterviewDraft(null);
     }
@@ -1194,6 +1226,12 @@ export const EmployerLanding: React.FC<EmployerLandingProps> = ({ initialSection
                   </button>
                 </div>
 
+                {emailWarning && (
+                  <div className="emp-warning-box" role="alert">
+                    <span>{emailWarning}</span>
+                  </div>
+                )}
+
                 {/* Interview already arranged */}
                 {selectedApplicant.applicant.status === 'Interview Scheduled' && !interviewDraft &&
                   selectedApplicant.applicant.interviewSlots && selectedApplicant.applicant.interviewSlots.length > 0 && (
@@ -1204,8 +1242,21 @@ export const EmployerLanding: React.FC<EmployerLandingProps> = ({ initialSection
                         <li key={slot}>{formatInterviewSlot(slot)} (UK time)</li>
                       ))}
                     </ul>
+                    {selectedApplicant.applicant.interviewMode && (
+                      <p className="emp-modal-text">
+                        <strong>Mode:</strong> {selectedApplicant.applicant.interviewMode}
+                      </p>
+                    )}
+                    {selectedApplicant.applicant.interviewLocation && (
+                      <p className="emp-modal-text">
+                        <strong>{selectedApplicant.applicant.interviewMode === 'Online' ? 'Meeting Link:' : 'Location:'}</strong>{' '}
+                        {selectedApplicant.applicant.interviewLocation}
+                      </p>
+                    )}
                     {selectedApplicant.applicant.interviewDetails && (
-                      <p className="emp-modal-text">{selectedApplicant.applicant.interviewDetails}</p>
+                      <p className="emp-modal-text">
+                        <strong>Instructions:</strong> {selectedApplicant.applicant.interviewDetails}
+                      </p>
                     )}
                   </div>
                 )}
@@ -1215,14 +1266,48 @@ export const EmployerLanding: React.FC<EmployerLandingProps> = ({ initialSection
                   <div className="emp-interview-scheduler">
                     <h4 className="emp-modal-sec-title">Schedule an interview</h4>
                     <p className="emp-modal-text">
-                      Choose up to 3 date and time options (UK time). {selectedApplicant.applicant.candidateName} will get an email from info@lichtrecruitmentservices.com with these times.
+                      Choose the interview date/time (UK time), mode, and venue or link. {selectedApplicant.applicant.candidateName} will receive an email confirmation from info@lichtrecruitmentservices.com.
                     </p>
                     {interviewError && (
                       <div className="emp-error-box" role="alert"><span>{interviewError}</span></div>
                     )}
+                    <div className="emp-interview-field-grid">
+                      <div className="emp-interview-field">
+                        <label htmlFor="interview-mode" className="emp-interview-details-label">
+                          Interview Mode *
+                        </label>
+                        <select
+                          id="interview-mode"
+                          className="emp-status-select"
+                          value={interviewDraft.mode}
+                          onChange={(e) => setInterviewDraft({ ...interviewDraft, mode: e.target.value as 'Online' | 'Offline' })}
+                        >
+                          <option value="Offline">Offline (In-Person)</option>
+                          <option value="Online">Online (Video Call)</option>
+                        </select>
+                      </div>
+                      <div className="emp-interview-field emp-interview-field--grow">
+                        <label htmlFor="interview-location" className="emp-interview-details-label">
+                          {interviewDraft.mode === 'Online' ? 'Meeting Link *' : 'Interview Location *'}
+                        </label>
+                        <input
+                          id="interview-location"
+                          type={interviewDraft.mode === 'Online' ? 'url' : 'text'}
+                          className="emp-interview-input"
+                          maxLength={500}
+                          placeholder={
+                            interviewDraft.mode === 'Online'
+                              ? 'e.g. https://teams.microsoft.com/l/meetup-join/...'
+                              : 'e.g. Oakwood Care Home, 42 High St, London (Ask for Matron)'
+                          }
+                          value={interviewDraft.location}
+                          onChange={(e) => setInterviewDraft({ ...interviewDraft, location: e.target.value })}
+                        />
+                      </div>
+                    </div>
                     {interviewDraft.slots.map((slot, i) => (
                       <div className="emp-interview-slot-row" key={i}>
-                        <label htmlFor={`interview-slot-${i}`}>Option {i + 1}</label>
+                        <label htmlFor={`interview-slot-${i}`}>Date &amp; Time {interviewDraft.slots.length > 1 ? `#${i + 1}` : ''}</label>
                         <input
                           id={`interview-slot-${i}`}
                           type="datetime-local"
@@ -1256,14 +1341,14 @@ export const EmployerLanding: React.FC<EmployerLandingProps> = ({ initialSection
                       </button>
                     )}
                     <label htmlFor="interview-details" className="emp-interview-details-label">
-                      Details for the candidate (optional)
+                      Additional interview instructions (optional)
                     </label>
                     <textarea
                       id="interview-details"
                       className="emp-interview-details"
                       rows={3}
                       maxLength={1000}
-                      placeholder="e.g. Address, video call link, who to ask for at reception"
+                      placeholder="e.g. Please bring photo ID / DBS certificate, or join 5 minutes early"
                       value={interviewDraft.details}
                       onChange={(e) => setInterviewDraft({ ...interviewDraft, details: e.target.value })}
                     />
