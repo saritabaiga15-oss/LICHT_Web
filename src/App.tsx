@@ -45,9 +45,13 @@ const RootRoute: React.FC = () => {
   const { search, hash } = useLocation();
   const q = new URLSearchParams(search);
   const h = new URLSearchParams(hash.replace(/^#/, ''));
-  const hasCode = Boolean(q.get('code') || h.get('code'));
+  const hasCredential = Boolean(
+    q.get('code') || h.get('code') ||
+    q.get('token') || h.get('token') ||
+    q.get('accessToken') || h.get('accessToken')
+  );
   const origin = q.get('origin') || h.get('origin') || '';
-  if (hasCode && origin.startsWith('licht_kc_')) {
+  if (hasCredential && origin.startsWith('licht_kc_')) {
     return <KingsChatCallback />;
   }
   return <Home />;

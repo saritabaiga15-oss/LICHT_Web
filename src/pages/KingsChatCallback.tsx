@@ -59,7 +59,10 @@ export const KingsChatCallback: React.FC = () => {
     const queryParams = new URLSearchParams(location.search);
 
     const code = (hashParams.get('code') || queryParams.get('code') || '').trim();
-    const accessToken = (hashParams.get('token') || queryParams.get('token') || '').trim();
+    const accessToken = (
+      hashParams.get('token') || queryParams.get('token') ||
+      hashParams.get('accessToken') || queryParams.get('accessToken') || ''
+    ).trim();
     const returnedOrigin = hashParams.get('origin') || queryParams.get('origin');
     const oauthError = hashParams.get('error') || queryParams.get('error');
 

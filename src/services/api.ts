@@ -1,4 +1,5 @@
 import kingsChatWebSdk from 'kingschat-web-sdk';
+import 'kingschat-web-sdk/dist/stylesheets/style.min.css';
 
 /**
  * LICHT Recruitment Services - Production API Client
@@ -583,16 +584,21 @@ export async function fetchKingsChatSdkSession(): Promise<KingsChatSdkResult> {
       if (pRes.ok) {
         const pData = await pRes.json();
         const rawProfile = pData?.profile || pData?.user || pData;
+        const nestedUser =
+          rawProfile?.user && typeof rawProfile.user === 'object' ? rawProfile.user : {};
+        const mergedProfile = { ...rawProfile, ...nestedUser };
         let profileEmail: string | null = null;
-        if (rawProfile?.email) {
+        const emailSource = rawProfile?.email ?? nestedUser?.email;
+        if (emailSource) {
           profileEmail =
-            typeof rawProfile.email === 'object'
-              ? rawProfile.email.address || rawProfile.email.email || null
-              : rawProfile.email;
+            typeof emailSource === 'object'
+              ? emailSource.address || emailSource.email || null
+              : emailSource;
         }
         kcUser = {
-          ...rawProfile,
-          email: profileEmail
+          ...mergedProfile,
+          email: profileEmail,
+          phone_number: rawProfile?.phone_number || nestedUser?.phone_number || rawProfile?.phone || nestedUser?.phone || null
         };
       }
     } catch {
