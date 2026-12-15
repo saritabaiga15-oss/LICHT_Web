@@ -536,21 +536,81 @@ export function consumeKingsChatState(returnedOrigin: string | null): { valid: b
   }
 }
 
-export async function fetchKingsChatSdkToken(): Promise<string> {
+export const KINGSCHAT_SCOPES: string[] = (
+  (import.meta as any).env?.VITE_KINGSCHAT_SCOPES || 'profile'
+)
+  .split(',')
+  .map((s: string) => s.trim())
+  .filter(Boolean);
+
+export interface KingsChatSdkResult {
+  accessToken: string;
+  email?: string | null;
+  firstName?: string | null;
+  lastName?: string | null;
+  username?: string | null;
+  phone?: string | null;
+}
+
+export async function fetchKingsChatSdkSession(): Promise<KingsChatSdkResult> {
   const tokenResponse = await kingsChatWebSdk.login({
-    scopes: ['authenticate', 'profile'],
+    scopes: KINGSCHAT_SCOPES,
     clientId: KINGSCHAT_CLIENT_ID.trim()
   });
   const accessToken = tokenResponse?.accessToken?.trim();
   if (!accessToken) {
     throw new Error('KingsChat did not return an access token.');
   }
-  return accessToken;
+
+  let kcUser: any = (tokenResponse as any).user || null;
+  if (!kcUser) {
+    try {
+      const pRes = await fetch('https://connect.kingsch.at/api/profile', {
+        headers: { Authorization: `Bearer ${accessToken}` }
+      });
+      if (pRes.ok) {
+        const pData = await pRes.json();
+        const rawProfile = pData?.profile || pData?.user || pData;
+        let profileEmail: string | null = null;
+        if (rawProfile?.email) {
+          profileEmail =
+            typeof rawProfile.email === 'object'
+              ? rawProfile.email.address || rawProfile.email.email || null
+              : rawProfile.email;
+        }
+        kcUser = {
+          ...rawProfile,
+          email: profileEmail
+        };
+      }
+    } catch {
+      // Backend will still verify accessToken and fetch profile server-to-server
+    }
+  }
+
+  const fullName = typeof kcUser?.name === 'string' ? kcUser.name.trim() : '';
+  return {
+    accessToken,
+    email: kcUser?.email || null,
+    firstName: kcUser?.first_name || kcUser?.firstName || (fullName ? fullName.split(' ')[0] : null),
+    lastName:
+      kcUser?.last_name ||
+      kcUser?.lastName ||
+      (fullName && fullName.includes(' ') ? fullName.split(' ').slice(1).join(' ') : null),
+    username: kcUser?.username || null,
+    phone: kcUser?.phone_number || kcUser?.phone || null
+  };
 }
 
 export async function kingsChatLoginApi(payload: {
   code?: string;
   accessToken?: string;
+  token?: string;
+  email?: string | null;
+  firstName?: string | null;
+  lastName?: string | null;
+  username?: string | null;
+  phone?: string | null;
   role: 'candidate' | 'employer';
 }) {
   return unwrap(
