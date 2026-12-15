@@ -283,8 +283,18 @@ export async function fetchJobApplicants(jobId: string | number) {
   return request('employer', `/employer/jobs/${jobId}/applicants`);
 }
 
-export async function updateApplicantStatus(jobId: string | number, applicantId: string | number, status: string) {
-  return unwrap(await request('employer', `/employer/jobs/${jobId}/applicants/${applicantId}`, { method: 'PATCH', body: json({ status }) }));
+export async function updateApplicantStatus(
+  jobId: string | number,
+  applicantId: string | number,
+  status: string,
+  interview?: { slots: string[]; details?: string }
+) {
+  const body: Record<string, unknown> = { status };
+  if (interview) {
+    body.interviewSlots = interview.slots;
+    body.interviewDetails = interview.details || '';
+  }
+  return unwrap(await request('employer', `/employer/jobs/${jobId}/applicants/${applicantId}`, { method: 'PATCH', body: json(body) }));
 }
 
 export async function downloadApplicantCv(jobId: string | number, applicantId: string | number, fileName?: string) {

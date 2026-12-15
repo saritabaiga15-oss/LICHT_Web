@@ -78,6 +78,9 @@ const AppShell: React.FC = () => {
           <Route path="/employers/register" element={<EmployerLogin initialTab="register" />} />
           <Route path="/employer/request-staff" element={<EmployerLanding />} />
           <Route path="/employers/request-staff" element={<EmployerLanding />} />
+          <Route path="/employer/post-job" element={<EmployerLanding initialSection="post-job" />} />
+          <Route path="/employers/post-job" element={<EmployerLanding initialSection="post-job" />} />
+          <Route path="/post-a-job" element={<Navigate to="/employers/post-job" replace />} />
           <Route path="/candidates" element={<Candidates />} />
           <Route path="/opportunities" element={<Opportunities />} />
           <Route path="/opportunities/:id" element={<OpportunityDetail />} />

@@ -1357,7 +1357,7 @@
   position: fixed;
   top: 90px;
   right: 24px;
-  z-index: 1000;
+  z-index: 1300; /* above the dossier modal overlay (1200) */
   background: var(--color-brand-spruce, #0a222c);
   color: #ffffff;
   padding: 14px 20px;
@@ -1823,6 +1823,7 @@
 
 .emp-modal-footer-actions {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: 16px;
@@ -1842,7 +1843,70 @@
 
 .emp-modal-action-buttons {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
+}
+
+.emp-modal-action-buttons button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* Interview scheduler and summary in the applicant dossier */
+.emp-interview-scheduler,
+.emp-interview-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 18px;
+  margin-top: 8px;
+  border-radius: 12px;
+  background: rgba(168, 133, 56, 0.06);
+  border: 1px solid rgba(168, 133, 56, 0.2);
+}
+
+.emp-interview-summary ul {
+  margin: 0;
+  padding-left: 18px;
+  font-weight: 600;
+  color: var(--color-brand-spruce, #0a222c);
+}
+
+.emp-interview-slot-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.emp-interview-slot-row label,
+.emp-interview-details-label {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #556972;
+  min-width: 70px;
+}
+
+.emp-interview-details {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(10, 34, 44, 0.15);
+  font: inherit;
+  resize: vertical;
+}
+
+.emp-interview-scheduler .emp-link-btn {
+  align-self: flex-start;
+  background: none;
+  border: none;
+  padding: 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #a88538;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 /* Responsiveness */
@@ -2071,4 +2135,11 @@
   .emp-form-field--full {
     grid-column: auto;
   }
+}
+
+/* Keep anchored sections (/employers/post-job, #look-for-employee) clear of the sticky header */
+#post-a-job,
+#look-for-employee,
+.emp-dash-tabs {
+  scroll-margin-top: 88px;
 }

@@ -71,7 +71,6 @@ export const Employers: React.FC = () => {
             <span>Request staff</span>
           </nav>
 
-          <div className="figma-eyebrow">Employers / Request staff</div>
           <h1 className="employers-hero__title">
             Your next great hire starts here.
           </h1>

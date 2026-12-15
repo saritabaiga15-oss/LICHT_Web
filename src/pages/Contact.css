@@ -697,37 +697,6 @@
   border-top: none;
 }
 
-.contact-hire-note {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin-top: 20px;
-  padding: 16px 20px;
-  border-radius: 14px;
-  background: rgba(168, 133, 56, 0.08);
-  border: 1px solid rgba(168, 133, 56, 0.2);
-  text-decoration: none;
-  transition: border-color 0.2s ease;
-}
-
-.contact-hire-note:hover {
-  border-color: #a88538;
-}
-
-.contact-hire-note__label {
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: #7d6023;
-}
-
-.contact-hire-note__text {
-  font-size: 0.95rem;
-  font-weight: 600;
-  color: var(--color-brand-spruce, #0a222c);
-}
-
 /* Find an employee page: pointer to the Contact page under the form */
 .find-employee-contact-note {
   text-align: center;

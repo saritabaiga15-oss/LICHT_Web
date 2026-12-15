@@ -15,7 +15,6 @@ export const Services: React.FC = () => {
             <span>Services & sectors</span>
           </nav>
 
-          <div className="figma-eyebrow">Services & sectors</div>
           <h1 className="services-hero__title">
             People who fit. Support that lasts.
           </h1>

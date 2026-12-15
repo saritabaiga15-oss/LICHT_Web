@@ -48,7 +48,6 @@ export const Footer: React.FC = () => {
             <ul className="global-footer__list" role="list">
               <li><Link to="/about">About us</Link></li>
               <li><Link to="/about">Our approach</Link></li>
-              <li><Link to="/find-an-employee">Find an employee</Link></li>
               <li><Link to="/contact">Contact us</Link></li>
             </ul>
           </div>

@@ -402,11 +402,8 @@ export const Profile: React.FC = () => {
             </p>
           </div>
           <div className="profile-emp-banner-actions">
-            <Link to="/employer" className="btn-pill-green profile-emp-cta">
-              Discover Skilled Professionals ↗
-            </Link>
-            <Link to="/employer/login" className="profile-emp-sublink">
-              Employer Sign In →
+            <Link to="/employer/login" className="btn-pill-green profile-emp-cta">
+              Employer Sign In ↗
             </Link>
           </div>
         </div>

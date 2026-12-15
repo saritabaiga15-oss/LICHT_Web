@@ -1,5 +1,5 @@
-import React, { useState, useMemo } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import React, { useState, useMemo, useEffect } from 'react';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import {
   Building2,
   Users,
@@ -26,7 +26,7 @@ import {
   Award
 } from 'lucide-react';
 import { useEmployer } from '../context/EmployerContext';
-import { EmployerJobListing, TalentCandidate, EmployerApplicant } from '../types/employer';
+import { EmployerJobListing, TalentCandidate, EmployerApplicant, InterviewDetailsInput } from '../types/employer';
 import { submitEmployerStaffingForm } from '../services/api';
 import './EmployerLanding.css';
 
@@ -42,7 +42,12 @@ function safeHttpUrl(url?: string): string | null {
   }
 }
 
-export const EmployerLanding: React.FC = () => {
+interface EmployerLandingProps {
+  /** Open straight on a section, e.g. the post-a-vacancy page at /employers/post-job. */
+  initialSection?: 'post-job';
+}
+
+export const EmployerLanding: React.FC<EmployerLandingProps> = ({ initialSection }) => {
   const {
     employer,
     isEmployerAuthenticated,
@@ -62,9 +67,35 @@ export const EmployerLanding: React.FC = () => {
   } = useEmployer();
 
   const navigate = useNavigate();
+  const location = useLocation();
 
   // Navigation tabs for logged-in employer
-  const [activePortalTab, setActivePortalTab] = useState<'vacancies' | 'sourcing' | 'post-job' | 'profile'>('vacancies');
+  const [activePortalTab, setActivePortalTab] = useState<'vacancies' | 'sourcing' | 'post-job' | 'profile'>(
+    initialSection === 'post-job' ? 'post-job' : 'vacancies'
+  );
+
+  // Post-a-vacancy page: open the portal's post-job tab when signed in,
+  // otherwise scroll the public page to the "Post a Job / Request Staff" form.
+  // Also honours #post-a-job / #look-for-employee hashes after client-side navigation.
+  const wantsPostJob = initialSection === 'post-job' || location.hash === '#post-a-job';
+  useEffect(() => {
+    if (isEmployerLoading) return;
+    let target: Element | null = null;
+    if (isEmployerAuthenticated) {
+      if (wantsPostJob) {
+        setActivePortalTab('post-job');
+        target = document.querySelector('.emp-dash-tabs');
+      }
+    } else if (wantsPostJob) {
+      target = document.getElementById('post-a-job');
+    } else if (location.hash === '#look-for-employee') {
+      target = document.getElementById('look-for-employee');
+    }
+    if (!target) return;
+    // Wait for the route's scroll-to-top and initial layout before jumping to the form.
+    const timer = window.setTimeout(() => target?.scrollIntoView({ block: 'start' }), 120);
+    return () => window.clearTimeout(timer);
+  }, [wantsPostJob, location.hash, isEmployerAuthenticated, isEmployerLoading]);
   const [isEditingProfile, setIsEditingProfile] = useState(false);
   const [editContactName, setEditContactName] = useState('');
   const [editRoleTitle, setEditRoleTitle] = useState('');
@@ -228,10 +259,82 @@ export const EmployerLanding: React.FC = () => {
     setSelectedCandidate(null);
   };
 
-  const handleStatusChange = async (jobId: string, applicantId: string, status: EmployerApplicant['status']) => {
-    const res = await updateApplicantStatus(jobId, applicantId, status);
-    if (!res.success) showToast(res.message || 'Could not update the applicant.');
+  const handleStatusChange = async (
+    jobId: string,
+    applicantId: string,
+    status: EmployerApplicant['status'],
+    candidateName: string,
+    interview?: InterviewDetailsInput
+  ) => {
+    const res = await updateApplicantStatus(jobId, applicantId, status, interview);
+    if (!res.success) {
+      showToast(res.message || 'Could not update the applicant.');
+    } else if (res.email === 'SENT') {
+      showToast(`${candidateName} is now "${status}". We've emailed them to let them know.`);
+    } else if (res.email === 'NOT_CONFIGURED' || res.email === 'FAILED') {
+      showToast(`${candidateName} is now "${status}", but the email to them could not be sent.`);
+    } else {
+      showToast(`${candidateName} is now "${status}".`);
+    }
     return res.success;
+  };
+
+  // Interview scheduler inside the applicant dossier: up to 3 date/time options + optional details
+  const [interviewDraft, setInterviewDraft] = useState<{ slots: string[]; details: string } | null>(null);
+  const [interviewError, setInterviewError] = useState<string | null>(null);
+  const [isSendingInterview, setIsSendingInterview] = useState(false);
+
+  const openInterviewScheduler = (applicant: EmployerApplicant) => {
+    setInterviewError(null);
+    setInterviewDraft({
+      slots: applicant.interviewSlots && applicant.interviewSlots.length ? [...applicant.interviewSlots] : [''],
+      details: applicant.interviewDetails || ''
+    });
+  };
+
+  const closeApplicantModal = () => {
+    setSelectedApplicant(null);
+    setInterviewDraft(null);
+    setInterviewError(null);
+  };
+
+  const nowForDateInput = () => {
+    const d = new Date(Date.now() - new Date().getTimezoneOffset() * 60000);
+    return d.toISOString().slice(0, 16);
+  };
+
+  const formatInterviewSlot = (slot: string) => {
+    const d = new Date(slot);
+    if (Number.isNaN(d.getTime())) return slot;
+    return d.toLocaleString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+  };
+
+  const sendInterviewInvitation = async () => {
+    if (!selectedApplicant || !interviewDraft) return;
+    const slots = interviewDraft.slots.map(x => x.trim()).filter(Boolean);
+    if (slots.length === 0) {
+      setInterviewError('Please choose at least one interview date and time.');
+      return;
+    }
+    if (slots.some(x => x < nowForDateInput())) {
+      setInterviewError('Interview dates must be in the future.');
+      return;
+    }
+    setInterviewError(null);
+    setIsSendingInterview(true);
+    const { job, applicant } = selectedApplicant;
+    const ok = await handleStatusChange(job.id, applicant.id, 'Interview Scheduled', applicant.candidateName, {
+      slots,
+      details: interviewDraft.details.trim()
+    });
+    setIsSendingInterview(false);
+    if (ok) {
+      setSelectedApplicant({
+        job,
+        applicant: { ...applicant, status: 'Interview Scheduled', interviewSlots: slots, interviewDetails: interviewDraft.details.trim() || undefined }
+      });
+      setInterviewDraft(null);
+    }
   };
 
   if (isEmployerLoading) {
@@ -351,15 +454,6 @@ export const EmployerLanding: React.FC = () => {
               <Users size={16} />
               <span className="tab-label-full">Discover Skilled Professionals / Talent Pool ({talentPool.length})</span>
               <span className="tab-label-short">Talent Pool ({talentPool.length})</span>
-            </button>
-            <button
-              type="button"
-              className={`emp-tab-btn ${activePortalTab === 'post-job' ? 'emp-tab-btn--active' : ''}`}
-              onClick={() => setActivePortalTab('post-job')}
-            >
-              <Plus size={16} />
-              <span className="tab-label-full">Post a Vacancy / Shift Cover</span>
-              <span className="tab-label-short">Post a Job</span>
             </button>
             <button
               type="button"
@@ -487,7 +581,16 @@ export const EmployerLanding: React.FC = () => {
                                     id={`status-${app.id}`}
                                     className={`emp-status-select emp-status--${app.status.toLowerCase().replace(/\s+/g, '-')}`}
                                     value={app.status}
-                                    onChange={(e) => handleStatusChange(job.id, app.id, e.target.value as EmployerApplicant['status'])}
+                                    onChange={(e) => {
+                                      const status = e.target.value as EmployerApplicant['status'];
+                                      if (status === 'Interview Scheduled') {
+                                        // Interview dates are needed first: open the dossier's scheduler
+                                        setSelectedApplicant({ job, applicant: app });
+                                        openInterviewScheduler(app);
+                                        return;
+                                      }
+                                      handleStatusChange(job.id, app.id, status, app.candidateName);
+                                    }}
                                   >
                                     <option value="Application Received">Application Received</option>
                                     <option value="Under Review">Under Review</option>
@@ -1032,7 +1135,7 @@ export const EmployerLanding: React.FC = () => {
 
         {/* MODAL: APPLICANT DOSSIER & FULL CV VIEW */}
         {selectedApplicant && (
-          <div className="emp-modal-overlay" onClick={() => setSelectedApplicant(null)}>
+          <div className="emp-modal-overlay" onClick={closeApplicantModal}>
             <div className="emp-modal-card emp-modal-card--cv" onClick={(e) => e.stopPropagation()}>
               <div className="emp-modal-header">
                 <div>
@@ -1047,7 +1150,7 @@ export const EmployerLanding: React.FC = () => {
                 <button
                   type="button"
                   className="emp-modal-close"
-                  onClick={() => setSelectedApplicant(null)}
+                  onClick={closeApplicantModal}
                   aria-label="Close CV Dossier"
                 >
                   ✕
@@ -1091,7 +1194,92 @@ export const EmployerLanding: React.FC = () => {
                   </button>
                 </div>
 
+                {/* Interview already arranged */}
+                {selectedApplicant.applicant.status === 'Interview Scheduled' && !interviewDraft &&
+                  selectedApplicant.applicant.interviewSlots && selectedApplicant.applicant.interviewSlots.length > 0 && (
+                  <div className="emp-interview-summary">
+                    <h4 className="emp-modal-sec-title">Interview times sent to the candidate</h4>
+                    <ul>
+                      {selectedApplicant.applicant.interviewSlots.map(slot => (
+                        <li key={slot}>{formatInterviewSlot(slot)} (UK time)</li>
+                      ))}
+                    </ul>
+                    {selectedApplicant.applicant.interviewDetails && (
+                      <p className="emp-modal-text">{selectedApplicant.applicant.interviewDetails}</p>
+                    )}
+                  </div>
+                )}
+
+                {/* Interview scheduler */}
+                {interviewDraft && (
+                  <div className="emp-interview-scheduler">
+                    <h4 className="emp-modal-sec-title">Schedule an interview</h4>
+                    <p className="emp-modal-text">
+                      Choose up to 3 date and time options (UK time). {selectedApplicant.applicant.candidateName} will get an email from info@lichtrecruitmentservices.com with these times.
+                    </p>
+                    {interviewError && (
+                      <div className="emp-error-box" role="alert"><span>{interviewError}</span></div>
+                    )}
+                    {interviewDraft.slots.map((slot, i) => (
+                      <div className="emp-interview-slot-row" key={i}>
+                        <label htmlFor={`interview-slot-${i}`}>Option {i + 1}</label>
+                        <input
+                          id={`interview-slot-${i}`}
+                          type="datetime-local"
+                          className="emp-status-select"
+                          min={nowForDateInput()}
+                          value={slot}
+                          onChange={(e) => {
+                            const slots = [...interviewDraft.slots];
+                            slots[i] = e.target.value;
+                            setInterviewDraft({ ...interviewDraft, slots });
+                          }}
+                        />
+                        {interviewDraft.slots.length > 1 && (
+                          <button
+                            type="button"
+                            className="emp-link-btn"
+                            onClick={() => setInterviewDraft({ ...interviewDraft, slots: interviewDraft.slots.filter((_, j) => j !== i) })}
+                          >
+                            Remove
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                    {interviewDraft.slots.length < 3 && (
+                      <button
+                        type="button"
+                        className="emp-link-btn"
+                        onClick={() => setInterviewDraft({ ...interviewDraft, slots: [...interviewDraft.slots, ''] })}
+                      >
+                        + Add another time option
+                      </button>
+                    )}
+                    <label htmlFor="interview-details" className="emp-interview-details-label">
+                      Details for the candidate (optional)
+                    </label>
+                    <textarea
+                      id="interview-details"
+                      className="emp-interview-details"
+                      rows={3}
+                      maxLength={1000}
+                      placeholder="e.g. Address, video call link, who to ask for at reception"
+                      value={interviewDraft.details}
+                      onChange={(e) => setInterviewDraft({ ...interviewDraft, details: e.target.value })}
+                    />
+                    <div className="emp-modal-action-buttons">
+                      <button type="button" className="btn-pill-green" disabled={isSendingInterview} onClick={sendInterviewInvitation}>
+                        {isSendingInterview ? 'Sending…' : 'Send interview invitation'}
+                      </button>
+                      <button type="button" className="btn-pill-outline" onClick={() => { setInterviewDraft(null); setInterviewError(null); }}>
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                )}
+
                 {/* Decision & Status Actions */}
+                {!interviewDraft && (
                 <div className="emp-modal-footer-actions">
                   <div className="emp-modal-status-box">
                     <label htmlFor="modal-app-status">Application Status:</label>
@@ -1101,11 +1289,14 @@ export const EmployerLanding: React.FC = () => {
                       value={selectedApplicant.applicant.status}
                       onChange={async (e) => {
                         const status = e.target.value as EmployerApplicant['status'];
-                        if (await handleStatusChange(selectedApplicant.job.id, selectedApplicant.applicant.id, status)) {
-                          setSelectedApplicant({
-                            ...selectedApplicant,
-                            applicant: { ...selectedApplicant.applicant, status }
-                          });
+                        const { job, applicant } = selectedApplicant;
+                        if (status === 'Interview Scheduled') {
+                          // Dates are needed before the candidate can be invited
+                          openInterviewScheduler(applicant);
+                          return;
+                        }
+                        if (await handleStatusChange(job.id, applicant.id, status, applicant.candidateName)) {
+                          setSelectedApplicant({ job, applicant: { ...applicant, status } });
                         }
                       }}
                     >
@@ -1123,23 +1314,19 @@ export const EmployerLanding: React.FC = () => {
                     <button
                       type="button"
                       className="btn-pill-green"
-                      onClick={async () => {
-                        const name = selectedApplicant.applicant.candidateName;
-                        const ok = await handleStatusChange(selectedApplicant.job.id, selectedApplicant.applicant.id, 'Interview Scheduled');
-                        setSelectedApplicant(null);
-                        if (ok) showToast(`${name} marked as Interview Scheduled. Our placement desk will coordinate times.`);
-                      }}
+                      onClick={() => openInterviewScheduler(selectedApplicant.applicant)}
                     >
-                      Schedule Interview ↗
+                      {selectedApplicant.applicant.status === 'Interview Scheduled' ? 'Change Interview Times' : 'Schedule Interview'}
                     </button>
                     <button
                       type="button"
                       className="btn-pill-outline"
+                      disabled={selectedApplicant.applicant.status === 'Shortlisted'}
                       onClick={async () => {
-                        const name = selectedApplicant.applicant.candidateName;
-                        const ok = await handleStatusChange(selectedApplicant.job.id, selectedApplicant.applicant.id, 'Shortlisted');
-                        setSelectedApplicant(null);
-                        if (ok) showToast(`${name} added to Shortlist.`);
+                        const { job, applicant } = selectedApplicant;
+                        if (await handleStatusChange(job.id, applicant.id, 'Shortlisted', applicant.candidateName)) {
+                          setSelectedApplicant({ job, applicant: { ...applicant, status: 'Shortlisted' } });
+                        }
                       }}
                     >
                       Shortlist
@@ -1147,12 +1334,13 @@ export const EmployerLanding: React.FC = () => {
                     <button
                       type="button"
                       className="btn-pill-outline"
-                      onClick={() => setSelectedApplicant(null)}
+                      onClick={closeApplicantModal}
                     >
-                      Close Dossier
+                      Close
                     </button>
                   </div>
                 </div>
+                )}
               </div>
             </div>
           </div>
@@ -1233,7 +1421,7 @@ export const EmployerLanding: React.FC = () => {
           <div className="emp-hero-left">
             <div className="emp-eyebrow">
               <Building2 size={16} />
-              <span>LICHT For Healthcare Providers & Employers</span>
+              <span>For Healthcare Employers</span>
             </div>
 
             <h1 className="emp-hero-title">
@@ -1241,46 +1429,35 @@ export const EmployerLanding: React.FC = () => {
             </h1>
 
             <p className="emp-hero-subtitle">
-              Deploy pre-vetted, DBS-cleared Registered Nurses, Senior Carers, and Healthcare Assistants across London and the UK, with compliance documents ready for your inspection files.
+              Pre-vetted, DBS-cleared nurses, senior carers and healthcare assistants across London and the UK.
             </p>
 
             <div className="emp-hero-cta-group">
               <a href="#look-for-employee" className="btn-pill-green emp-hero-btn">
                 <Users size={16} /> Discover Skilled Professionals ↗
               </a>
-              <a href="#post-a-job" className="btn-pill-outline emp-hero-btn">
+              <Link to="/employers/post-job" className="btn-pill-outline emp-hero-btn">
                 <Briefcase size={16} /> Post a Vacancy
-              </a>
-              <Link to="/employer/login" className="emp-login-pill-link">
-                Employer Sign In ↗
               </Link>
-            </div>
-
-            <div className="emp-trust-proof">
-              <ShieldCheck size={18} className="text-green" />
-              <span>Enhanced DBS checked • Right to work verified • Dedicated placement team</span>
             </div>
           </div>
 
           <div className="emp-hero-right">
             <div className="emp-hero-portal-card">
               <div className="emp-hcard-header">
-                <div>
-                  <span className="emp-hcard-tag">Verified Employer Access</span>
-                  <h3 className="emp-hcard-title">Employer Recruitment Portal</h3>
-                </div>
+                <h3 className="emp-hcard-title">Employer Portal</h3>
                 <div className="emp-hcard-icon-wrap">
                   <Building2 size={20} />
                 </div>
               </div>
 
               <p className="emp-hcard-desc">
-                Log in to review verified candidate CVs, schedule interviews, and deploy emergency shift coverage.
+                Review candidate CVs, schedule interviews and manage your vacancies.
               </p>
 
               <div className="emp-hcard-actions-row">
                 <Link to="/employer/login" className="emp-hcard-login-link">
-                  Sign in with work email →
+                  Sign in →
                 </Link>
                 <span className="emp-hcard-bullet">•</span>
                 <Link to="/employer/register" className="emp-hcard-register-link">
@@ -1301,7 +1478,6 @@ export const EmployerLanding: React.FC = () => {
                 <span className="emp-stat-num">Vetted</span>
               </div>
               <span className="emp-stat-label">Every Candidate Screened</span>
-              <span className="emp-stat-sub">Enhanced DBS & Right to Work Checks</span>
             </div>
 
             <div className="emp-stat-item">
@@ -1309,7 +1485,6 @@ export const EmployerLanding: React.FC = () => {
                 <span className="emp-stat-num">Flexible</span>
               </div>
               <span className="emp-stat-label">Temporary & Permanent Cover</span>
-              <span className="emp-stat-sub">Single Shifts to Long-Term Roles</span>
             </div>
 
             <div className="emp-stat-item">
@@ -1317,7 +1492,6 @@ export const EmployerLanding: React.FC = () => {
                 <span className="emp-stat-num">Direct</span>
               </div>
               <span className="emp-stat-label">Applicants in Your Portal</span>
-              <span className="emp-stat-sub">Review CVs & Shortlist Online</span>
             </div>
 
             <div className="emp-stat-item">
@@ -1325,7 +1499,6 @@ export const EmployerLanding: React.FC = () => {
                 <span className="emp-stat-num">Verified</span>
               </div>
               <span className="emp-stat-label">Employers Only</span>
-              <span className="emp-stat-sub">Facility Documents Reviewed Before Access</span>
             </div>
           </div>
         </div>
