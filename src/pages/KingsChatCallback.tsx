@@ -36,14 +36,34 @@ export const KingsChatCallback: React.FC = () => {
     if (processedRef.current) return;
     processedRef.current = true;
 
+    const navState = (location.state || null) as {
+      setupToken?: string;
+      name?: string;
+      phone?: string;
+      role?: 'candidate' | 'employer';
+      returnTo?: string;
+    } | null;
+
+    if (navState?.setupToken) {
+      const stateRole = navState.role === 'employer' ? 'employer' : 'candidate';
+      setRole(stateRole);
+      setReturnTo(navState.returnTo || (stateRole === 'employer' ? '/employer' : '/profile'));
+      setSetupToken(navState.setupToken);
+      setFullName(navState.name || '');
+      setPhone(navState.phone || '');
+      setStatus('needs_email');
+      return;
+    }
+
     const hashParams = new URLSearchParams(location.hash.replace(/^#/, ''));
     const queryParams = new URLSearchParams(location.search);
 
     const code = (hashParams.get('code') || queryParams.get('code') || '').trim();
+    const accessToken = (hashParams.get('token') || queryParams.get('token') || '').trim();
     const returnedOrigin = hashParams.get('origin') || queryParams.get('origin');
     const oauthError = hashParams.get('error') || queryParams.get('error');
 
-    // Immediately scrub single-use authorization code from URL bar / history
+    // Immediately scrub single-use credentials from URL bar / history
     window.history.replaceState(null, '', '/kingschat/callback');
 
     const { valid, state } = consumeKingsChatState(returnedOrigin);
@@ -58,9 +78,9 @@ export const KingsChatCallback: React.FC = () => {
       return;
     }
 
-    if (!code) {
+    if (!code && !accessToken) {
       setStatus('error');
-      setErrorMsg('No authorization code was returned from KingsChat. Please try signing in again.');
+      setErrorMsg('No authorization credential was returned from KingsChat. Please try signing in again.');
       return;
     }
 
@@ -72,7 +92,9 @@ export const KingsChatCallback: React.FC = () => {
 
     (async () => {
       try {
-        const res = await kingsChatLoginApi({ code, role: resolvedRole });
+        const res = await kingsChatLoginApi(
+          code ? { code, role: resolvedRole } : { accessToken, role: resolvedRole }
+        );
         if (res?.needsEmail && res?.setupToken) {
           setSetupToken(res.setupToken);
           setFullName(res.name || res.username || '');

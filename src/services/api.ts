@@ -1,3 +1,5 @@
+import kingsChatWebSdk from 'kingschat-web-sdk';
+
 /**
  * LICHT Recruitment Services - Production API Client
  * Connects React Frontend to Spring Boot REST Backend & Neon PostgreSQL
@@ -534,7 +536,23 @@ export function consumeKingsChatState(returnedOrigin: string | null): { valid: b
   }
 }
 
-export async function kingsChatLoginApi(payload: { code: string; role: 'candidate' | 'employer' }) {
+export async function fetchKingsChatSdkToken(): Promise<string> {
+  const tokenResponse = await kingsChatWebSdk.login({
+    scopes: ['authenticate', 'profile'],
+    clientId: KINGSCHAT_CLIENT_ID.trim()
+  });
+  const accessToken = tokenResponse?.accessToken?.trim();
+  if (!accessToken) {
+    throw new Error('KingsChat did not return an access token.');
+  }
+  return accessToken;
+}
+
+export async function kingsChatLoginApi(payload: {
+  code?: string;
+  accessToken?: string;
+  role: 'candidate' | 'employer';
+}) {
   return unwrap(
     await request(null, '/auth/kingschat/login', {
       method: 'POST',
