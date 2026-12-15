@@ -505,6 +505,38 @@ export interface KingsChatState {
   returnTo: string;
 }
 
+function writeKingsChatStateCookie(serialized: string) {
+  try {
+    const isLichtDomain =
+      typeof window !== 'undefined' &&
+      (window.location.hostname === 'lichtrecruitmentservices.com' ||
+        window.location.hostname.endsWith('.lichtrecruitmentservices.com'));
+    const domainPart = isLichtDomain ? '; domain=.lichtrecruitmentservices.com' : '';
+    const securePart = typeof window !== 'undefined' && window.location.protocol === 'https:' ? '; Secure' : '';
+    document.cookie = `${KC_STATE_KEY}=${encodeURIComponent(serialized)}; path=/; max-age=900; SameSite=Lax${domainPart}${securePart}`;
+  } catch {
+    // cookie unavailable
+  }
+}
+
+function readAndClearKingsChatStateCookie(): string | null {
+  try {
+    const prefix = `${KC_STATE_KEY}=`;
+    const parts = document.cookie.split('; ');
+    const found = parts.find((p) => p.startsWith(prefix));
+    const value = found ? decodeURIComponent(found.slice(prefix.length)) : null;
+    const isLichtDomain =
+      typeof window !== 'undefined' &&
+      (window.location.hostname === 'lichtrecruitmentservices.com' ||
+        window.location.hostname.endsWith('.lichtrecruitmentservices.com'));
+    const domainPart = isLichtDomain ? '; domain=.lichtrecruitmentservices.com' : '';
+    document.cookie = `${KC_STATE_KEY}=; path=/; max-age=0; SameSite=Lax${domainPart}`;
+    return value;
+  } catch {
+    return null;
+  }
+}
+
 export function startKingsChatLogin(
   role: 'candidate' | 'employer' = 'candidate',
   returnTo = role === 'employer' ? '/employer' : '/profile'
@@ -514,22 +546,28 @@ export function startKingsChatLogin(
       ? `licht_kc_${crypto.randomUUID()}`
       : `licht_kc_${Math.random().toString(36).slice(2)}_${Date.now()}`;
 
+  const statePayload = JSON.stringify({ nonce, role, returnTo, ts: Date.now() });
   try {
-    sessionStorage.setItem(KC_STATE_KEY, JSON.stringify({ nonce, role, returnTo, ts: Date.now() }));
+    sessionStorage.setItem(KC_STATE_KEY, statePayload);
   } catch {
     // storage unavailable
   }
+  writeKingsChatStateCookie(statePayload);
 
   const authUrl = new URL('https://accounts.kingschat.online/log-in');
-  authUrl.searchParams.set('clientId', KINGSCHAT_CLIENT_ID);
+  authUrl.searchParams.set('clientId', KINGSCHAT_CLIENT_ID.trim());
   authUrl.searchParams.set('origin', nonce);
   window.location.assign(authUrl.toString());
 }
 
 export function consumeKingsChatState(returnedOrigin: string | null): { valid: boolean; state: KingsChatState | null } {
   try {
-    const raw = sessionStorage.getItem(KC_STATE_KEY);
+    let raw = sessionStorage.getItem(KC_STATE_KEY);
     sessionStorage.removeItem(KC_STATE_KEY);
+    const cookieRaw = readAndClearKingsChatStateCookie();
+    if (!raw) {
+      raw = cookieRaw;
+    }
     if (!raw) {
       return { valid: false, state: null };
     }
